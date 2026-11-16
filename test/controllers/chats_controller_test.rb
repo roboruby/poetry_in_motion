@@ -18,6 +18,41 @@ class ChatsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to chat
     assert_equal "Overview please", chat.messages.last.content
     assert_equal "Overview please", chat.display_title
+    assert_predicate chat, :responding?, "the turn has begun, so the page draws Stop"
+  end
+
+  test "show draws Poetry's composer from the chat's state: Send while idle, Stop mid-turn" do
+    chat = Analyst.start
+    get chat_path(chat)
+    assert_select "#composer[data-component=composer] form[action='#{chat_messages_path(chat)}'] textarea[name='message[content]']"
+    assert_select "#composer-action:not([data-running]) button[type=submit][data-slot=composer-send]"
+    assert_select "form#composer-stop[action='#{stop_chat_path(chat)}']"
+
+    chat.begin_turn!
+    get chat_path(chat)
+    assert_select "#composer-action[data-running] button[form=composer-stop][data-slot=composer-stop]"
+    assert_select "#composer-action [data-slot=composer-send]", count: 0
+  end
+
+  test "stop cancels a running turn and answers with the slot stopping" do
+    chat = Analyst.start
+    chat.begin_turn!
+    post stop_chat_path(chat), as: :turbo_stream
+
+    assert_response :success
+    assert chat.reload.cancelled
+    assert_equal :stopping, chat.composer_status
+    assert_match(/turbo-stream action="vreplace" target="composer-action"/, response.body)
+    assert_includes response.body, "data-stopping"
+  end
+
+  test "stop with nothing running cancels nothing and answers with Send" do
+    chat = Analyst.start
+    post stop_chat_path(chat), as: :turbo_stream
+
+    assert_response :success
+    assert_not chat.reload.cancelled, "a stale cancellation would cancel the next turn"
+    assert_includes response.body, 'data-slot="composer-send"'
   end
 
 test "show tells you to add the model key when the analyst is not configured" do

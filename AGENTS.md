@@ -23,6 +23,18 @@ README.md explains the architecture; this file carries the rules.
   RubyLLM creates every row (tool results included) as an empty assistant
   placeholder first; the settled render fixes the role, so a row appended
   with the maximum version would never update. Keep that contract.
+- The composer is Poetry's (`poetry_composer`, id `composer`). Its form is
+  never replaced: the only element the server redraws is the action slot
+  (`chats/_composer_action`, Send or Stop), always through
+  `Workspace::Streamer#composer_action_stream`, a versioned replace
+  stamped with `Streamer.clock`, so the form's answer and the job's
+  broadcasts can cross in either order. The chat holds the state
+  (`responding_since`, `Chat#composer_status`): one turn at a time, a
+  message sent mid-turn answers 409 and the field keeps its text. Stop is
+  `chat.cancel`; the job keeps what was written (`TextStream#keep_partial`,
+  RubyLLM destroys its own row on a cancel) and always ends the turn in
+  `ensure`. `begin_turn!` clears a stale cancellation, which would cancel
+  the next turn at its first checkpoint.
 - Dataset models are read-only (`DatasetRecord`); the data is copied by
   `bin/rails banking:setup`, never committed.
 
@@ -43,7 +55,7 @@ README.md explains the architecture; this file carries the rules.
   description.
 
 <!-- poetry:agents:begin -->
-## Building UI with poetry (101 components + 8 blocks)
+## Building UI with poetry (103 components + 8 blocks)
 
 - FIRST MOVE on any UI brief: call the poetry MCP `compose` tool with the
   task text, before writing any ERB. It routes to the matching vetted

@@ -6,6 +6,11 @@
 # a tool call cut off before its JSON closed, which RubyLLM raises as a
 # ToolCallParseError carrying the finish reason) is retried in place, with a
 # note to the model when the cut came from its own output size.
+#
+# The composer follows the turn: every open tab draws Stop when the job
+# starts and Send when it ends, however it ends. Stop (chat.cancel) raises
+# RubyLLM::CancelledError here at the next chunk or before the next tool;
+# what was written so far is kept and nothing is reported as an error.
 class ChatResponseJob < ApplicationJob
   queue_as :default
   discard_on ActiveRecord::RecordNotFound
@@ -20,6 +25,7 @@ class ChatResponseJob < ApplicationJob
     streamer = Workspace::Streamer.new(chat)
     stream = Workspace::TextStream.new(chat, streamer)
 
+    streamer.composer_action
     Analyst.prepare(chat)
     chat.before_message { stream.begin_message }
     chat.after_message { stream.end_message }
@@ -44,12 +50,17 @@ class ChatResponseJob < ApplicationJob
       stream.end_message
       retry
     end
+  rescue RubyLLM::CancelledError
+    kept = stream&.keep_partial
+    streamer&.note(kept ? "Stopped" : "Stopped before the analyst answered")
   rescue StandardError => error
     Rails.logger.error("ChatResponseJob #{chat_id}: #{error.class}: #{error.message}")
     discard_placeholder(chat)
     streamer&.error(describe(error))
   ensure
     streamer&.clear_status
+    chat&.end_turn!
+    streamer&.composer_action
   end
 
   private

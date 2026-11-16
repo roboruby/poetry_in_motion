@@ -34,6 +34,18 @@ module Workspace
       flush if now - @flushed_at > INTERVAL
     end
 
+    # The text written before a stop, kept as a message of its own: RubyLLM
+    # destroys its empty placeholder row on a cancel, and with it the only
+    # home the streamed text had.
+    #
+    # @return [Message, nil]
+    def keep_partial
+      text = @buffer.strip
+      chat.messages.create!(role: "assistant", content: text) unless text.empty?
+    ensure
+      end_message
+    end
+
     def end_message
       @message = nil
       @buffer = +""

@@ -4,6 +4,7 @@ Rails.application.routes.draw do
   root "chats#index"
 
   resources :chats, only: %i[index create show destroy] do
+    post :stop, on: :member
     resources :messages, only: :create
     resources :surface_actions, only: :create
     resources :surfaces, only: :destroy, param: :surface_id

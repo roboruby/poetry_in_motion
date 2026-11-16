@@ -39,3 +39,4 @@
 
 # Keep the example environment file; real .env files stay ignored above.
 !/.env.example
+.poetry/audit/

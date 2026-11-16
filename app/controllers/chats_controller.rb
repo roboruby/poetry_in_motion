@@ -1,5 +1,5 @@
 class ChatsController < ApplicationController
-  before_action :set_chat, only: %i[show destroy]
+  before_action :set_chat, only: %i[show destroy stop]
 
   def index
     @chats = Chat.recent.limit(30)
@@ -12,6 +12,7 @@ class ChatsController < ApplicationController
     if prompt.present?
       chat.update!(title: prompt.truncate(60))
       chat.add_message(role: :user, content: prompt)
+      chat.begin_turn!
       ChatResponseJob.perform_later(chat.id)
     end
     redirect_to chat
@@ -25,6 +26,17 @@ class ChatsController < ApplicationController
   def destroy
     @chat.destroy!
     redirect_to root_path, notice: "Workspace deleted.", status: :see_other
+  end
+
+  # Stop. RubyLLM persists the request, and the job, in whatever process it
+  # runs, raises at its next checkpoint. Pressed with nothing running it
+  # only answers with the slot as it stands, which is how a composer left
+  # on Stop by a missed broadcast recovers.
+  def stop
+    @chat.cancel if @chat.responding?
+    streamer = Workspace::Streamer.new(@chat)
+    streamer.composer_action
+    render body: streamer.composer_action_stream, content_type: "text/vnd.turbo-stream.html"
   end
 
   private

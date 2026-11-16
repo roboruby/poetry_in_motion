@@ -121,7 +121,7 @@ app/models/{customer,account,...}  read-only dataset models
 app/models/{chat,message,ui_event} the conversation and the surface event log
 app/views/chats/_dock.html.erb     the chat panel
 app/views/surfaces/                tiles and A2UI surfaces
-app/javascript/controllers/        workspace (dock states) and composer
+app/javascript/controllers/        workspace (dock states) and suggestions (the prompt chips)
 config/initializers/ruby_llm.rb    RubyLLM configuration
 db/data/                           the dataset archive and its license note
 ```

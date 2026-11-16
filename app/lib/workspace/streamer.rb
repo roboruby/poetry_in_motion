@@ -11,8 +11,13 @@ module Workspace
     MESSAGES_TARGET = "chat-messages".freeze
     SURFACES_TARGET = "surfaces".freeze
     STATUS_TARGET = "chat-status".freeze
+    COMPOSER_ACTION_TARGET = "composer-action".freeze
 
     TurboStream = Poetry::Agent::AGUI::TurboStream
+
+    # The stamp on every render of the composer's action slot: a later
+    # render always outranks an earlier one, whichever arrives first.
+    def self.clock = Process.clock_gettime(Process::CLOCK_REALTIME, :millisecond)
 
     attr_reader :chat
 
@@ -44,6 +49,23 @@ module Workspace
 
     def error(text)
       broadcast TurboStream.append(MESSAGES_TARGET, render("messages/error", text: text))
+    end
+
+    # The composer's Send or Stop, read fresh from the chat and stamped
+    # now, as a versioned replace of the slot.
+    #
+    # @return [String] a Turbo Stream
+    def composer_action_stream
+      html = render("chats/composer_action", status: chat.composer_status, version: self.class.clock)
+      TurboStream.vreplace(COMPOSER_ACTION_TARGET, html)
+    end
+
+    def composer_action
+      broadcast composer_action_stream
+    end
+
+    def note(text)
+      broadcast TurboStream.append(MESSAGES_TARGET, render("messages/note", text: text))
     end
 
     def append_tile(tile)

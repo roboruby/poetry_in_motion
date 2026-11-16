@@ -33,6 +33,36 @@ class Chat < ApplicationRecord
     session.surfaces.values.map { |surface| Workspace::Tile.new(surface: surface, title: titles[surface.id]) }
   end
 
+  # A turn that never reported back (its process died) stops counting as
+  # running after this long, so the composer cannot stay on Stop for ever.
+  TURN_CEILING = 10.minutes
+
+  # Whether the analyst is answering: a turn was accepted and has not ended.
+  def responding?
+    responding_since.present? && responding_since > TURN_CEILING.ago
+  end
+
+  # A turn is accepted. A cancellation left over from the turn before would
+  # cancel this one at its first checkpoint, so it is cleared here.
+  def begin_turn!
+    update_columns(responding_since: Time.current, cancelled: false)
+  end
+
+  def end_turn!
+    update_columns(responding_since: nil)
+  end
+
+  # What the composer's action slot draws: Send (:idle), Stop (:running),
+  # or Stop busy (:stopping) once Stop was pressed and the turn has not
+  # ended yet. Read fresh: the job and the Stop request are other processes.
+  #
+  # @return [Symbol]
+  def composer_status
+    return :idle unless responding?
+
+    self.class.uncached { self.class.where(id: id).pick(:cancelled) } ? :stopping : :running
+  end
+
   def surface_ids
     surface_session.surfaces.keys
   end

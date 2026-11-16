@@ -75,4 +75,69 @@ class ChatResponseJobTest < ActiveJob::TestCase
     assert streams.none? { |stream| stream.to_html.include?("hit an error") }
     assert streams.any? { |stream| stream.to_html.include?("Retrying") }
   end
+
+  def slots(streams)
+    streams.select { |stream| stream["action"] == "vreplace" && stream["target"] == "composer-action" }.map(&:to_html)
+  end
+
+  test "the composer follows the turn: Stop when the job starts, Send when it ends" do
+    chat = Analyst.start
+    chat.add_message(role: :user, content: "Hello")
+    chat.begin_turn!
+
+    streams = capture_turbo_stream_broadcasts(chat) do
+      Chat.stub(:find, chat) do
+        chat.stub(:complete, completion_writing(chat, "Hello analyst")) { ChatResponseJob.perform_now(chat.id) }
+      end
+    end
+
+    first, *, last = slots(streams)
+    assert_includes first, "data-running"
+    assert_includes last, 'data-slot="composer-send"'
+    assert_not_predicate chat.reload, :responding?
+    versions = slots(streams).map { |html| html[/data-version="(\d+)"/, 1].to_i }
+    assert_equal versions.sort, versions, "each render outranks the one before"
+  end
+
+  test "a stop keeps what was written, says so, and ends the turn without an error" do
+    chat = Analyst.start
+    chat.add_message(role: :user, content: "Hello")
+    chat.begin_turn!
+    # What RubyLLM does on a cancel: the text streams, then the placeholder
+    # row is destroyed and CancelledError is raised.
+    stopped = lambda do |&block|
+      row = chat.messages.create!(role: "assistant", content: "")
+      %w[Partly written].each { |word| block.call(Chunk.new("#{word} ", nil)) }
+      row.destroy!
+      raise RubyLLM::CancelledError
+    end
+
+    streams = capture_turbo_stream_broadcasts(chat) do
+      Chat.stub(:find, chat) do
+        chat.stub(:complete, stopped) { ChatResponseJob.perform_now(chat.id) }
+      end
+    end
+
+    assert_equal "Partly written", chat.messages.reload.order(:id).last.content, "the partial reply has a row of its own"
+    assert streams.any? { |stream| stream.to_html.include?("Stopped") }
+    assert streams.none? { |stream| stream.to_html.include?("hit an error") }
+    assert_includes slots(streams).last, 'data-slot="composer-send"'
+    assert_not_predicate chat.reload, :responding?
+  end
+
+  test "a failed turn ends too, so the composer never stays on Stop" do
+    chat = Analyst.start
+    chat.add_message(role: :user, content: "Hello")
+    chat.begin_turn!
+    failing = ->(&_block) { raise RubyLLM::ServerError, "upstream down" }
+
+    streams = capture_turbo_stream_broadcasts(chat) do
+      Chat.stub(:find, chat) do
+        chat.stub(:complete, failing) { ChatResponseJob.perform_now(chat.id) }
+      end
+    end
+
+    assert_not_predicate chat.reload, :responding?
+    assert_includes slots(streams).last, 'data-slot="composer-send"'
+  end
 end

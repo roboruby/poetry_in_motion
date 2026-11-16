@@ -1,8 +1,10 @@
 <%# Poetry's Composer. The form is never replaced: the field keeps a draft
     typed while the analyst answers, and the action slot inside it is the
     one element the server redraws (chats/_composer_action). The chat holds
-    the state, so a reload mid-turn draws Stop. %>
+    the state, so a reload mid-turn draws Stop. An empty conversation opens
+    with the caret in the field. %>
 <%= poetry_composer(id: "composer", url: chat_messages_path(chat), name: "message[content]",
                     status: chat.composer_status, stop_url: stop_chat_path(chat),
                     version: Workspace::Streamer.clock, label: "Message the analyst",
-                    placeholder: "Ask the analyst…", class: "border-t p-3") %>
+                    placeholder: "Ask the analyst…", autofocus: local_assigns.fetch(:autofocus, false),
+                    class: "border-t p-3") %>

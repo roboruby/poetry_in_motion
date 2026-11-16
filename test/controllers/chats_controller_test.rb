@@ -27,6 +27,9 @@ class ChatsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#composer[data-component=composer] form[action='#{chat_messages_path(chat)}'] textarea[name='message[content]']"
     assert_select "#composer-action:not([data-running]) button[type=submit][data-slot=composer-send]"
     assert_select "form#composer-stop[action='#{stop_chat_path(chat)}']"
+    assert_select "#composer textarea[autofocus]", 1, "an empty conversation opens with the caret in the field"
+    assert_select "button[data-slot=composer-prompt][data-poetry--core--composer-prompt-composer-value=composer]", 4
+    assert_select "button[data-poetry--core--composer-prompt-text-value='Show me our riskiest large loans']"
 
     chat.begin_turn!
     get chat_path(chat)

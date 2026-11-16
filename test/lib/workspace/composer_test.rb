@@ -30,7 +30,7 @@ class Workspace::ComposerTest < ActiveSupport::TestCase
   test "session errors come back as errors" do
     result = Workspace::Composer.new(@chat).render(surface_id: "x", title: "X", components: [ { "id" => "root", "component" => "Card", "child" => "root" } ])
     assert_not result.ok
-    assert_match(/circular/, result.errors.first)
+    assert_match(/circular reference/i, result.errors.first)
   end
 
   test "bad surface ids are refused and mixed case ids are normalized" do
@@ -81,7 +81,7 @@ class Workspace::ComposerReferencesTest < ActiveSupport::TestCase
 
     result = Workspace::Composer.new(chat).render(
       surface_id: "top-merchants", title: "Top merchants",
-      components: [ { "id" => "root", "component" => "Table", "columns" => [ { "key" => "name", "label" => "Merchant" }, { "key" => "volume", "format" => "currency" } ], "rows" => { "path" => "/rows" } } ],
+      components: [ { "id" => "root", "component" => "Table", "columns" => [ { "key" => "name", "label" => "Merchant" }, { "key" => "volume", "format" => "currency" } ], "rows" => { "@path" => "/rows" } } ],
       data: { "rows" => { "fromTool" => "merchants", "key" => "rows" }, "missing" => { "fromTool" => "loans", "key" => "rows" } }
     )
     assert result.ok, result.errors.inspect

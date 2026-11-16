@@ -32,7 +32,7 @@ module Workspace
       catalog = new
       Poetry::Agent::A2UI::Session.new(
         catalogs: { ID => catalog, Poetry::Agent::A2UI::Catalogs::Basic::ID => catalog },
-        default_catalog: catalog
+        fallback_catalog: catalog
       )
     end
 

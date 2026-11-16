@@ -17,10 +17,10 @@ module ActiveSupport
         surface_id: "customer-filter", title: "Filter customers",
         components: [
           { "id" => "root", "component" => "Column", "children" => %w[city go] },
-          { "id" => "city", "component" => "TextField", "label" => "City", "value" => { "path" => "/city" },
-            "checks" => [ { "condition" => { "call" => "required", "args" => { "value" => { "path" => "/city" } } }, "message" => "City is required" } ] },
+          { "id" => "city", "component" => "TextField", "label" => "City", "value" => { "@path" => "/city" },
+            "checks" => [ { "condition" => { "@call" => "required", "args" => { "value" => { "@path" => "/city" } } }, "message" => "City is required" } ] },
           { "id" => "go", "component" => "Button", "variant" => "primary", "child" => "go_label",
-            "action" => { "event" => { "name" => "filter_customers", "context" => { "city" => { "path" => "/city" } } } } },
+            "action" => { "event" => { "name" => "filter_customers", "context" => { "city" => { "@path" => "/city" } } } } },
           { "id" => "go_label", "component" => "Text", "text" => "Filter" }
         ],
         data: { "city" => "" }

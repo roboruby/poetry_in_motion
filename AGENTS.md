@@ -34,7 +34,18 @@ README.md explains the architecture; this file carries the rules.
   `chat.cancel`; the job keeps what was written (`TextStream#keep_partial`,
   RubyLLM destroys its own row on a cancel) and always ends the turn in
   `ensure`. `begin_turn!` clears a stale cancellation, which would cancel
-  the next turn at its first checkpoint.
+  the next turn at its first checkpoint. A surface's button begins a turn
+  the same way (`SurfaceActionsController`), and is refused mid-turn. The
+  prompt chips are `poetry_composer_prompt`; the app has no composer
+  JavaScript of its own.
+- Surfaces speak A2UI 1.0. Every message the app writes goes through
+  `Workspace::Composer.versioned`, which names the version; Poetry refuses
+  one that names none. A binding is `{ "@path" => "/key" }` and a function
+  call `{ "@call" => "numeric", "args" => { "value" => { "@path" => ... } } }`;
+  a check without `args.value` always fails. A list template's `path`
+  (beside `componentId`) and an `updateDataModel`'s `path` are not
+  bindings and keep the plain key. The vocabulary teaches the model this
+  spelling, so change both together.
 - Dataset models are read-only (`DatasetRecord`); the data is copied by
   `bin/rails banking:setup`, never committed.
 

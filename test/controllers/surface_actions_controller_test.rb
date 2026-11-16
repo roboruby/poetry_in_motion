@@ -20,6 +20,17 @@ class SurfaceActionsControllerTest < ActionDispatch::IntegrationTest
     assert_includes message.content, '"city":"London"'
     assert_equal "London", @chat.surface_session.surface("customer-filter").data["city"]
     assert_equal "updateDataModel", @chat.ui_events.in_order.last.kind
+    assert_predicate @chat.reload, :responding?, "the press began a turn, so the composer draws Stop"
+  end
+
+  test "a button pressed while the analyst answers is refused and changes nothing" do
+    @chat.begin_turn!
+    assert_no_enqueued_jobs do
+      post chat_surface_actions_path(@chat), params: { a2ui: { surface: "customer-filter", action: "go", values: { "/city" => "London" } } }
+    end
+    assert_response :conflict
+    assert_empty @chat.messages
+    assert_not_equal "London", @chat.surface_session.surface("customer-filter").data["city"]
   end
 
   test "a failed check re-renders with the error and no turn" do

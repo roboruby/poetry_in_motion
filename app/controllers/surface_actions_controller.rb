@@ -1,12 +1,16 @@
 # The surfaces' way back into the conversation: a Button with an agent event
 # posts here. The submitted values are written into the surface's data
 # model, the event becomes a user turn the analyst answers, and the surface
-# re-renders with its checks' errors when the submission fails them.
+# re-renders with its checks' errors when the submission fails them. One
+# turn at a time here too: a press while the analyst is answering is
+# refused (409) and changes nothing.
 class SurfaceActionsController < ApplicationController
   before_action :set_chat
 
   def create
     payload = params.require(:a2ui).permit(:surface, :action, values: {}).to_h
+    return head :conflict if @chat.responding?
+
     session = @chat.surface_session
     surface_id = payload["surface"].to_s
     action = session.action(surface_id: surface_id, source: payload["action"].to_s, values: payload["values"] || {})
@@ -17,6 +21,8 @@ class SurfaceActionsController < ApplicationController
       persist_values(surface, payload["values"] || {})
       event = action.to_h["action"]
       @chat.add_message(role: :user, content: "#{Message::ACTION_PREFIX} #{event["name"]} on #{surface_id}: #{event["context"].to_json}")
+      @chat.begin_turn!
+      Workspace::Streamer.new(@chat).composer_action
       ChatResponseJob.perform_later(@chat.id)
       render body: surface_stream(surface), content_type: "text/vnd.turbo-stream.html"
     else
@@ -39,7 +45,8 @@ class SurfaceActionsController < ApplicationController
       next unless bound.include?(path.to_s)
 
       value = Poetry::Agent::A2UI::Pointer.get(surface.data, path.to_s)
-      event = UiEvent.from_message({ "updateDataModel" => { "surfaceId" => surface.id, "path" => path.to_s, "value" => value } })
+      message = Workspace::Composer.versioned("updateDataModel" => { "surfaceId" => surface.id, "path" => path.to_s, "value" => value })
+      event = UiEvent.from_message(message)
       event.chat = @chat
       event.save!
     end

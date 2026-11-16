@@ -56,20 +56,14 @@ group :test do
   gem "selenium-webdriver"
 end
 
-# This branch reads Poetry's core, ui, charts and icons from the checkout
-# beside the app: the Composer is on its 0.2.0 branch and not released.
-# poetry-agent stays on the release. Its 0.2.0 reads A2UI by version, and
-# the surfaces this app writes (a createSurface that carries its components
-# and data, with { "path" } bindings) are neither v0.9 nor 1.0 as it reads
-# them: they come out empty. Moving the agent gem is a migration of its
-# own. Back to the released gems and their floors once a release carries
-# the Composer.
+# This branch reads Poetry from the checkout beside the app: the Composer
+# and A2UI 1.0 are on its 0.2.0 branch and not released. Back to the
+# released gems and their floors once a release carries them.
 poetry_checkout = File.expand_path("../poetry", __dir__)
-%w[poetry-core poetry-lucide poetry-ui poetry-charts].each do |name|
+%w[poetry-core poetry-lucide poetry-ui poetry-charts poetry-agent].each do |name|
   gem name, path: File.join(poetry_checkout, "gems", name)
 end
 gem "poetry", path: poetry_checkout
-gem "poetry-agent", "0.1.13"
 
 gem "ruby_llm", "2.0.0"
 gem "commonmarker", "~> 2.10"

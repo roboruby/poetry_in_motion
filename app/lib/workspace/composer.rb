@@ -19,6 +19,20 @@ module Workspace
     # agent gets the message back as an error and nothing persists.
     FATAL_WARNING = /unknown (basic catalog )?component/
 
+    # The A2UI version every message this app writes names. Poetry refuses
+    # a message that names none. In 1.0 a createSurface carries its
+    # components and data, a binding is { "@path" => ... } and a function
+    # call { "@call" => ... }.
+    PROTOCOL_VERSION = "1.0".freeze
+
+    # A message as this app writes it: stringified, naming its version.
+    #
+    # @param message [Hash]
+    # @return [Hash]
+    def self.versioned(message)
+      { "version" => PROTOCOL_VERSION }.merge(message.deep_stringify_keys)
+    end
+
     attr_reader :chat, :message
 
     # @param chat [Chat]
@@ -70,7 +84,7 @@ module Workspace
     # @param messages [Array<Hash>] A2UI messages
     # @return [Result]
     def apply(messages, title: nil)
-      messages = Array(messages).map { |entry| entry.deep_stringify_keys }
+      messages = Array(messages).map { |entry| self.class.versioned(entry) }
       session = chat.surface_session
       existing = session.surfaces.keys
       error_count = session.errors.size

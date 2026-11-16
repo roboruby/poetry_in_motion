@@ -3,8 +3,8 @@ require "test_helper"
 class Workspace::CatalogTest < ActiveSupport::TestCase
   def render(components, data: {})
     session = Workspace::Catalog.session
-    session.apply({ "createSurface" => { "surfaceId" => "t", "catalogId" => Workspace::Catalog::ID,
-                                         "dataModel" => data, "components" => components } })
+    session.apply(Workspace::Composer.versioned("createSurface" => { "surfaceId" => "t", "catalogId" => Workspace::Catalog::ID,
+                                                                    "dataModel" => data, "components" => components }))
     assert_empty session.errors
     warnings = []
     html = ApplicationController.render(partial: "surfaces/validate", locals: { surface: session.surface("t"), warnings: warnings })
@@ -28,7 +28,7 @@ class Workspace::CatalogTest < ActiveSupport::TestCase
       { "id" => "root", "component" => "Table", "caption" => "Accounts",
         "columns" => [ { "key" => "type", "label" => "Type" }, { "key" => "balance", "label" => "Balance", "format" => "currency", "align" => "end" },
                        { "key" => "status", "label" => "Status", "format" => "badge", "variants" => { "Open" => "success" } } ],
-        "rows" => { "path" => "/rows" } }
+        "rows" => { "@path" => "/rows" } }
     ], data: { "rows" => [ { "type" => "Checking", "balance" => 1234.5, "status" => "Open" } ] })
     assert_empty warnings
     assert_includes html, "$1,234.50"
@@ -71,7 +71,7 @@ class Workspace::CatalogTest < ActiveSupport::TestCase
   end
 
   test "date input gets a visible label" do
-    html, warnings = render([ { "id" => "root", "component" => "DateTimeInput", "label" => "From", "value" => { "path" => "/from" }, "enableDate" => true } ],
+    html, warnings = render([ { "id" => "root", "component" => "DateTimeInput", "label" => "From", "value" => { "@path" => "/from" }, "enableDate" => true } ],
                             data: { "from" => "2025-01-01" })
     assert_empty warnings
     assert_includes html, "From"

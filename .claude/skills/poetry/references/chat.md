@@ -41,6 +41,7 @@ Slots: reactions (The reactions pill overlaid on an edge; label: names the clust
 - PART `bubble` - The message surface root - variant and alignment ride here | states: data-variant=default|secondary|muted|tinted|outline|ghost|destructive (always - the resolved variant); data-align=start|end (always - the resolved align)
 - PART `bubble-content` - The body (<div>, or a <button>/<a> quick reply via tag:) - the content block renders here
 - PART `bubble-reactions` - The reactions pill overlay (role=group, named by label:) | states: data-side (always - which edge the pill overlays (default bottom)); data-align (always - placement along that edge (default end))
+In blocks: `chat` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: One Bubble per message; stack a sender's run inside poetry_bubble_group.
 - RULE: Quick replies are tag: :button (with the caller's data-action) or tag: :a + href: - never a click handler on a div.
 - RULE: ghost is for tool output / system text flowing full-width - not a visual preference.
@@ -88,7 +89,6 @@ Class: Poetry::Ui::Composer::Component - BEM block `poetry-ui-composer`.
 - PART `composer-attachments-control` - The hidden native <input type=file> (dom id <id>-attachments) - the files' form value; the paperclip opens its picker
 - PART `composer-attachment-template` - The <template> holding one Attachment chip the controller clones per file
 - PART `composer-errors` - The rejections <ul> (role=alert) under the field surface - one line per refused file; hidden until a file is refused
-- PART `composer-prompt` - A suggested prompt's button (poetry_composer_prompt), anywhere on the page - pressed, the composer it names writes its text and sends it
 - PART `composer-menu` - One menu's popup over the composer (with_menu) - hidden until the word at the caret starts with its trigger | states: data-open (the word at the caret starts with the trigger and an option matches it); data-closed (the menu is not showing (server default)); data-trigger (always - the character that opens the menu); data-inserts=text|chip (always - what a choice puts in the message); data-at=word|start (always - where the trigger opens the menu); data-name (name: given - the param key a chip menu's hidden fields post under); data-loading (a server-fed menu is to ask, or has asked, about the word being typed and the answer has not landed (controller-set)); data-src (src: given - the address the menu asks about the word being typed); data-param (src: given - the query key the word arrives under)
 - PART `composer-menu-list` - The menu's listbox (dom id <id>-menu-<n>, named by label:) - holds options only; the field's aria-controls names it. With src: it is the <turbo-frame> the server's answers land in | states: data-query (a server-fed list holds options - the word they answer (empty for the bare trigger; controller-set after each answer))
 - PART `composer-menu-option` - One option (role=option) - the field's aria-activedescendant names the highlighted one | states: data-highlighted (the option Enter, Tab or a click would choose (controller-set)); data-value (always - what the server receives for the choice); data-label (always - the option's name, and a chip's text); data-filter-value (always - what the typed word is matched against); data-keywords (always - the value and any keywords:, matched as well); data-insert (insert: given - the exact text a text menu writes); data-run (run: true - the choice is only reported)
@@ -96,6 +96,7 @@ Class: Poetry::Ui::Composer::Component - BEM block `poetry-ui-composer`.
 - PART `composer-menu-option-description` - Muted text beside the name (description:)
 - PART `composer-references` - The chips' row for chosen references (a chip menu) - filled by the controller, each chip holding its hidden field; hidden while empty | states: data-align=block-start (always - the row sits over the field)
 - PART `composer-reference-template` - The <template> holding one reference chip the controller clones per choice
+In blocks: `chat` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - WIRING send: `poetry--core--composer` actions holdFocus on pointerdown; targets send
 - WIRING stop: `poetry--core--composer` actions holdFocus on pointerdown, returnFocus on click; targets stop
 - WIRING prompt: `poetry--core--composer-prompt` registers; values composer, text, send (if prompt_writes_only?); actions write on click
@@ -133,6 +134,27 @@ Class: Poetry::Ui::Composer::Component - BEM block `poetry-ui-composer`.
 - RULE: webmcp: "name" lets an in-page agent write the text, send and stop through the composer's own gate; leave it off unless the page means an agent to speak for the person.
 - RULE: name: is the message's param key; label: is the field's accessible name - the placeholder is not a label.
 
+## markdown (`poetry_markdown`)
+
+Text written in Markdown, by a model or a person, rendered safely as prose, a reply still streaming included.
+
+Class: Poetry::Ui::Markdown::Component - BEM block `poetry-ui-markdown`.
+- `hard_breaks:` (boolean) - default false - Keeps a single line break inside a paragraph as a line break.
+- `heading_level:` (integer) - one of 1|2|3|4|5|6, default 1 - The level a # heading renders at; deeper headings follow, none past h6.
+- `images:` (boolean) - default false - Renders images in the text as images. Off, an image is a link to it.
+- `link_target:` (string) - The target every link opens in ("_blank" for a new tab).
+- `preset:` (string) - Appends typeset-<preset>, as on Typeset - a tiny class in the app's own CSS retuning the rhythm variables.
+- `streaming:` (boolean) - default false - The text is still being written: what its last block has left open (emphasis, a code span, a link's address, a table's first row) is closed for display.
+- `text:` (string) - The Markdown to render. Blank renders the empty container, a reply's row before its first word.
+- PART `markdown` - The prose container - a Typeset, so the app-owned typeset.css styles every element inside and an embedded CodeBlock keeps its own styles | states: data-streaming (streaming: - the text is still being written)
+In blocks: `chat` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+- RULE: Text a model or a person wrote in Markdown renders with poetry_markdown(text:) - never html_safe, raw, sanitize, or a Markdown gem called in the view. Markup in the text does not reach the page.
+- RULE: Parsing needs `gem "commonmarker"` (or `gem "redcarpet"`) in the host Gemfile - without one the text renders as plain paragraphs, with fenced code still a code block.
+- RULE: While a reply streams, re-render its row with the longer text and streaming: true - an unfinished **bold**, `code`, link or table is closed for display, so raw marks never flash. Render the finished reply without it.
+- RULE: Inside a transcript pass heading_level: 3, so a reply's # headings sit under the page's own.
+- RULE: Images in the text render as links unless images: true - every reader's browser fetches a remote image, which a reply shaped by untrusted content can use to send data out.
+- RULE: It is a Typeset already (preset: retunes it) - never wrap it in poetry_typeset, and never pass it HTML: the text is Markdown.
+
 ## message (`poetry_message`)
 
 A chat row pairing an author and avatar with message content.
@@ -145,6 +167,7 @@ Slots: avatar (The sender's avatar, kept beside the content column - decorative 
 - PART `message-content` - The content column - header, the body block (the Bubbles), footer
 - PART `message-header` - Sender identity line above the bubbles (header slot)
 - PART `message-footer` - Timestamps / delivery state below the bubbles (footer slot - it lifts the avatar)
+In blocks: `chat` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: One Message per turn: avatar slot + header/footer slots; the body block holds the Bubbles.
 - RULE: align: :end is the local user's side - set it on the Message, never on the Bubbles inside.
 - RULE: The avatar slot is decorative context by default - pass meaningful sender identity in the header.
@@ -167,6 +190,7 @@ Class: Poetry::Ui::MessageScroller::Component - BEM block `poetry-ui-message_scr
 - PART `message-scroller-content` - The row container and Turbo Stream append target (stable dom id <id>-messages); role=log announces additions
 - PART `message-scroller-item` - One transcript row (poetry_message_scroller_item) - the id is how anchoring and Streams find it | states: data-message-id (always - the row's message id); data-scroll-anchor (anchor: true - the turn the controller holds at the reading line)
 - PART `message-scroller-spacer` - Tail spacer faking scroll room below a short anchored turn - hidden at height 0
+In blocks: `chat` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - WIRING root: `poetry--core--message-scroller` registers; values auto_scroll, default_scroll_position, preserve_scroll_on_prepend, track_visibility
 - WIRING viewport: `poetry--core--message-scroller` targets viewport
 - WIRING content: `poetry--core--message-scroller` targets content
@@ -192,6 +216,7 @@ Slots: steps (One step: the title (positional), optional icon:, description:, st
 - PART `trace-collapsible-trigger` - The disclosure button around the step's line - mirrors aria-expanded
 - PART `trace-collapsible-content` - The detail panel - its height animates over the measured --collapsible-panel-height | states: data-open (the detail is open or entering); data-closed (the detail is closed or animating out (hidden lands after the exit)); data-starting-style (the first painted frame of an entry (controller-written)); data-ending-style (the whole exit, until hidden lands (controller-written))
 - PART `trace-collapsible-content-inner` - The detail itself - indented on the theme's rail
+In blocks: `chat` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - WIRING collapsible: `poetry--core--state` registers
 - WIRING collapsible_trigger: `poetry--core--state` actions toggle on click; targets trigger
 - WIRING collapsible_content: `poetry--core--state` targets content

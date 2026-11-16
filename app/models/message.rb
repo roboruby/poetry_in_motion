@@ -42,11 +42,6 @@ class Message < ApplicationRecord
     assistant? && content.blank? && finish_reason.nil? && !tool_call?
   end
 
-  # Assistant text rendered as HTML (CommonMark, no raw HTML pass-through).
-  def content_html
-    Workspace::Markdown.render(content.to_s)
-  end
-
   # The version stamped on the row for the client's versioned replace: the
   # settled render always outranks any streamed frame.
   def settled_version

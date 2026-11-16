@@ -66,6 +66,7 @@ end
 gem "poetry", path: poetry_checkout
 
 gem "ruby_llm", "2.0.0"
+# The parser poetry_markdown reads the analyst's replies with.
 gem "commonmarker", "~> 2.10"
 
 gem "dotenv-rails", "~> 3.2", groups: [ :development, :test ]

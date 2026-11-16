@@ -24,8 +24,11 @@
     <% if text %>
       <%= poetry_message do |row| %>
         <% row.with_avatar { poetry_avatar(label: "Analyst") { poetry_icon(name: :feather, class: "size-4 text-primary") } } %>
+        <%# The analyst writes Markdown. poetry_markdown parses it with
+            commonmarker and lets no markup through; while the text is a
+            streamed frame, streaming: closes what it has left open. %>
         <%= poetry_bubble(variant: :ghost) do %>
-          <%= poetry_typeset(preset: "docs") { Workspace::Markdown.render(text) } %>
+          <%= poetry_markdown(text: text, streaming: streamed.present?, heading_level: 3, hard_breaks: true) %>
         <% end %>
       <% end %>
     <% end %>

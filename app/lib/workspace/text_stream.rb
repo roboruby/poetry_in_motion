@@ -36,11 +36,13 @@ module Workspace
 
     # The text written before a stop, kept as a message of its own: RubyLLM
     # destroys its empty placeholder row on a cancel, and with it the only
-    # home the streamed text had.
+    # home the streamed text had. A stopped reply is never finished, so what
+    # it left open (half a bold phrase, a link's address) is closed before
+    # it is stored: the settled row renders the text as it stands.
     #
     # @return [Message, nil]
     def keep_partial
-      text = @buffer.strip
+      text = Poetry::Ui::MarkdownTail.close(@buffer).strip
       chat.messages.create!(role: "assistant", content: text) unless text.empty?
     ensure
       end_message

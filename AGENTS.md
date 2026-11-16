@@ -66,7 +66,7 @@ README.md explains the architecture; this file carries the rules.
   description.
 
 <!-- poetry:agents:begin -->
-## Building UI with poetry (103 components + 8 blocks)
+## Building UI with poetry (104 components + 9 blocks)
 
 - FIRST MOVE on any UI brief: call the poetry MCP `compose` tool with the
   task text, before writing any ERB. It routes to the matching vetted

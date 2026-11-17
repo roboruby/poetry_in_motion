@@ -52,6 +52,8 @@ class ChatResponseJob < ApplicationJob
     end
   rescue RubyLLM::CancelledError
     kept = stream&.keep_partial
+    # The line is stored on the last row: the partial reply when there is
+    # one, otherwise whatever the turn had reached.
     streamer&.note(kept ? "Stopped" : "Stopped before the analyst answered")
   rescue StandardError => error
     Rails.logger.error("ChatResponseJob #{chat_id}: #{error.class}: #{error.message}")

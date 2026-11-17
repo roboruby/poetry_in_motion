@@ -22,14 +22,30 @@
     <% end %>
     <% text = streamed.presence || message.content.presence %>
     <% if text %>
+      <% cited, sources = streamed.present? ? [ text, [] ] : Poetry::Ui::Citations.mark(text, message.citations) %>
       <%= poetry_message do |row| %>
         <% row.with_avatar { poetry_avatar(label: "Analyst") { poetry_icon(name: :feather, class: "size-4 text-primary") } } %>
         <%# The analyst writes Markdown. poetry_markdown parses it with
             commonmarker and lets no markup through; while the text is a
             streamed frame, streaming: closes what it has left open. %>
         <%= poetry_bubble(variant: :ghost) do %>
-          <%= poetry_markdown(text: text, streaming: streamed.present?, heading_level: 3, hard_breaks: true) %>
+          <%= poetry_markdown(text: cited, sources: sources, streaming: streamed.present?, heading_level: 3, hard_breaks: true) %>
         <% end %>
+      <% end %>
+      <%# A stored reply carries what a stream cannot: the sources the
+          model cited, marked in the text above and listed here, and the
+          two thumbs. They sit under the reply, clear of the avatar. %>
+      <% if streamed.blank? %>
+        <div class="flex min-w-0 flex-col gap-1 ps-10 pt-1">
+          <% if sources.any? %>
+            <%= poetry_sources do |list| %>
+              <% sources.each do |source| %>
+                <% list.with_source(source[:title], href: source[:href], description: source[:description]) %>
+              <% end %>
+            <% end %>
+          <% end %>
+          <%= render "messages/feedback", message: message %>
+        </div>
       <% end %>
     <% end %>
     <%# A pending row shows nothing: the status line under the list is the one
@@ -41,4 +57,5 @@
       <%= tool_result_label(message) %>
     <% end %>
   <% end %>
+  <%= render "messages/ending", message: message if message.note.present? %>
 </div>

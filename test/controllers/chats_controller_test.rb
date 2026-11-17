@@ -87,4 +87,25 @@ end
     assert_redirected_to root_path
     assert_nil Chat.find_by(id: chat.id)
   end
+  test "a reload shows how a turn ended, a reply's sources and its thumbs" do
+    chat = Analyst.start
+    chat.messages.create!(role: "user", content: "Top merchants?", note: "Stopped before the analyst answered")
+    text = "Orders ship within two days."
+    cited = chat.messages.create!(
+      role: "assistant", content: text, finish_reason: "stop", feedback: "down",
+      citations: [ { url: "https://example.com/fulfilment", title: "Fulfilment guide",
+                     cited_text: "Orders ship within two working days.", start_index: 0, end_index: text.length } ]
+    )
+    failed = chat.messages.create!(role: "user", content: "And refunds?", note: "upstream down", failure: true)
+
+    get chat_path(chat)
+
+    assert_response :success
+    assert_select "[data-slot=marker]", text: /Stopped before the analyst answered/
+    assert_select "##{failed.dom_id_for_row}", text: /The analyst hit an error: upstream down/
+    assert_select "##{cited.dom_id_for_row} [data-component=citation][href='https://example.com/fulfilment']", 1
+    assert_select "##{cited.dom_id_for_row} [data-component=sources]", 1
+    assert_select "##{dom_id(cited, :feedback)} button[aria-pressed=true][aria-label='Bad reply']", 1
+    assert_select "##{cited.dom_id_for_row}[data-version='#{cited.settled_version}']", 1
+  end
 end

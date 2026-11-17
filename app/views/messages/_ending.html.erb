@@ -1,0 +1,10 @@
+<%# How the turn ended when it did not end with a reply: a stop is a
+    line, a failure says what went wrong. Stored on the row it follows. %>
+<% if message.failure %>
+  <%= poetry_bubble(variant: :destructive, class: "mt-1.5") { "The analyst hit an error: #{message.note}" } %>
+<% else %>
+  <%= poetry_marker(class: "mt-1.5") do |marker| %>
+    <% marker.with_icon(name: :square) %>
+    <%= message.note %>
+  <% end %>
+<% end %>

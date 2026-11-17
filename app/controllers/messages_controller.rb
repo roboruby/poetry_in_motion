@@ -25,6 +25,21 @@ class MessagesController < ApplicationController
     end
   end
 
+  # A thumb on a reply: up, down, or neither when the pressed one is
+  # pressed again. The answer redraws the two buttons from what was stored;
+  # saving the row also sends its settled render to every open page.
+  def update
+    message = @chat.messages.where(role: "assistant").find(params[:id])
+    message.update!(feedback: params[:feedback].presence_in(%w[up down]))
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.replace(helpers.dom_id(message, :feedback), partial: "messages/feedback",
+                                                                                      locals: { message: message })
+      end
+      format.html { redirect_to @chat, status: :see_other }
+    end
+  end
+
   private
 
   # Accepted answers 200, which is what tells the composer to clear its

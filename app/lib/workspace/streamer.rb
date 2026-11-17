@@ -47,8 +47,9 @@ module Workspace
       status(nil)
     end
 
+    # A turn that failed: the reason is kept on the row it ends after.
     def error(text)
-      broadcast TurboStream.append(MESSAGES_TARGET, render("messages/error", text: text))
+      ending(text, failure: true)
     end
 
     # The composer's Send or Stop, read fresh from the chat and stamped
@@ -64,8 +65,9 @@ module Workspace
       broadcast composer_action_stream
     end
 
+    # A turn that stopped: the line is kept on the row it ends after.
     def note(text)
-      broadcast TurboStream.append(MESSAGES_TARGET, render("messages/note", text: text))
+      ending(text, failure: false)
     end
 
     def append_tile(tile)
@@ -86,6 +88,13 @@ module Workspace
     end
 
     private
+
+    # How a turn ended when it did not end with a reply, stored on the last
+    # row of the conversation so a reload shows it where it was. Saving the
+    # row sends its settled render again (Message's own callback).
+    def ending(text, failure:)
+      chat.messages.visible.order(:id).last&.update!(note: text, failure: failure)
+    end
 
     def broadcast(html)
       Turbo::StreamsChannel.broadcast_stream_to(chat, content: html)

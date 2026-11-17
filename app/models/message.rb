@@ -44,8 +44,14 @@ class Message < ApplicationRecord
 
   # The version stamped on the row for the client's versioned replace: the
   # settled render always outranks any streamed frame.
+  #
+  # A stored row can change after it settled (a turn's ending is noted on
+  # it, a thumb is pressed), and the client only takes a render that
+  # outranks the one it holds, so the settled version grows with each
+  # update: the row's age at its last change, in milliseconds.
   def settled_version
-    Workspace::Streamer::SETTLED_VERSION
+    changed = updated_at && created_at ? ((updated_at - created_at) * 1000).round : 0
+    Workspace::Streamer::SETTLED_VERSION + [ changed, 0 ].max
   end
 
   private

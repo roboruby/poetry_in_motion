@@ -66,7 +66,7 @@ README.md explains the architecture; this file carries the rules.
   description.
 
 <!-- poetry:agents:begin -->
-## Building UI with poetry (106 components + 9 blocks)
+## Building UI with poetry (106 components + 10 blocks)
 
 - FIRST MOVE on any UI brief: call the poetry MCP `compose` tool with the
   task text, before writing any ERB. It routes to the matching vetted
@@ -109,7 +109,8 @@ README.md explains the architecture; this file carries the rules.
   `list_recipes`, `find_icon` (which icon means this), `get_skill`, `guidance`, and
   `report_gap` (a link that reports something the library lacked; nothing is sent).
   Prefer `compose` (or `build_page` for a
-  whole screen) to start, and its `check` tool when iterating. Wire it
+  whole screen) to start, and its `check` tool when iterating (pass `path:`
+  for a file you wrote: one short call however long the page). Wire it
   into every editor at once with `bin/rails g poetry:editor` (MCP
   configs for VS Code / Cursor / Claude Code / Zed / RubyMine plus
   registry-driven snippets).

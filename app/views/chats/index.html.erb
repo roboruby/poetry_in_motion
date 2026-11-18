@@ -6,7 +6,7 @@
   </div>
 
   <% if @chats.empty? %>
-    <%= poetry_empty do |empty| %>
+    <%= poetry_empty(title_tag: :h2) do |empty| %>
       <% empty.with_media { poetry_icon(name: :"layout-dashboard", class: "size-6") } %>
       <% empty.with_title { "No workspaces yet" } %>
       <% empty.with_description { "Start one and ask the analyst a question about the bank." } %>

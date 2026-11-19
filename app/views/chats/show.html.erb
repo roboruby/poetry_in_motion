@@ -2,7 +2,11 @@
 <% content_for :workspace_title, @chat.display_title %>
 <%= turbo_stream_from @chat %>
 
-<%# The workspace: surfaces grow on the canvas; the chat moves from center stage to the bottom-right as they arrive. %>
+<%# The page's own heading: the workspace's name, for a screen reader and the outline; the header shows it too. %>
+<h1 class="sr-only"><%= @chat.display_title %></h1>
+
+<%# The workspace: surfaces grow on the canvas; the chat (Poetry's chat block, blocks/_chat) moves from center stage to
+    the bottom-right as they arrive. %>
 <div class="group/workspace relative min-h-[70vh]"
      data-controller="workspace"
      data-workspace-state-value="<%= @tiles.any? ? "docked" : "hero" %>"
@@ -12,5 +16,5 @@
     <%= render partial: "surfaces/tile", collection: @tiles, as: :tile, locals: { chat: @chat } %>
   </section>
 
-  <%= render "chats/dock", chat: @chat, messages: @messages %>
+  <%= render "blocks/chat", chat: @chat, messages: @messages %>
 </div>

@@ -11,7 +11,7 @@ export default class extends Controller {
     this.unread = 0
     this.surfaceObserver = new MutationObserver(() => this.surfacesChanged())
     this.surfaceObserver.observe(this.surfacesTarget, { childList: true })
-    const messages = this.element.querySelector("#chat-messages")
+    const messages = this.element.querySelector("#chat-thread-messages")
     if (messages) {
       this.messageObserver = new MutationObserver((mutations) => this.messagesChanged(mutations))
       this.messageObserver.observe(messages, { childList: true })

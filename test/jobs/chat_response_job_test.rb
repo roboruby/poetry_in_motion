@@ -26,7 +26,7 @@ class ChatResponseJobTest < ActiveJob::TestCase
       end
     end
 
-    appended = streams.find { |stream| stream["action"] == "append" && stream["target"] == "chat-messages" }
+    appended = streams.find { |stream| stream["action"] == "append" && stream["target"] == "chat-thread-messages" }
     assert appended, "assistant row appended"
     assert_includes appended.to_html, %(data-version="0"), "appended rows start at version 0"
     assert streams.any? { |stream| stream["action"] == "vreplace" && stream.to_html.include?("Hello analyst") }, "settled row replaced"
@@ -77,7 +77,7 @@ class ChatResponseJobTest < ActiveJob::TestCase
   end
 
   def slots(streams)
-    streams.select { |stream| stream["action"] == "vreplace" && stream["target"] == "composer-action" }.map(&:to_html)
+    streams.select { |stream| stream["action"] == "vreplace" && stream["target"] == "chat-action" }.map(&:to_html)
   end
 
   test "the composer follows the turn: Stop when the job starts, Send when it ends" do

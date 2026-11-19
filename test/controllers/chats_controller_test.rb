@@ -24,17 +24,37 @@ class ChatsControllerTest < ActionDispatch::IntegrationTest
   test "show draws Poetry's composer from the chat's state: Send while idle, Stop mid-turn" do
     chat = Analyst.start
     get chat_path(chat)
-    assert_select "#composer[data-component=composer] form[action='#{chat_messages_path(chat)}'] textarea[name='message[content]']"
-    assert_select "#composer-action:not([data-running]) button[type=submit][data-slot=composer-send]"
-    assert_select "form#composer-stop[action='#{stop_chat_path(chat)}']"
-    assert_select "#composer textarea[autofocus]", 1, "an empty conversation opens with the caret in the field"
-    assert_select "button[data-slot=composer-prompt][data-poetry--core--composer-prompt-composer-value=composer]", 4
+    assert_select "#chat[data-component=composer] form[action='#{chat_messages_path(chat)}'] textarea[name='message[content]']"
+    assert_select "#chat-action:not([data-running]) button[type=submit][data-slot=composer-send]"
+    assert_select "form#chat-stop[action='#{stop_chat_path(chat)}']"
+    assert_select "#chat textarea[autofocus]", 1, "an empty conversation opens with the caret in the field"
+    assert_select "button[data-slot=composer-prompt][data-poetry--core--composer-prompt-composer-value=chat]", 4
     assert_select "button[data-poetry--core--composer-prompt-text-value='Show me our riskiest large loans']"
 
     chat.begin_turn!
     get chat_path(chat)
-    assert_select "#composer-action[data-running] button[form=composer-stop][data-slot=composer-stop]"
-    assert_select "#composer-action [data-slot=composer-send]", count: 0
+    assert_select "#chat-action[data-running] button[form=chat-stop][data-slot=composer-stop]"
+    assert_select "#chat-action [data-slot=composer-send]", count: 0
+  end
+
+  test "the chat is Poetry's chat block: a named panel, the transcript the server appends to, and a welcome that leaves" do
+    chat = Analyst.start
+    get chat_path(chat)
+
+    assert_select "h1.sr-only", text: chat.display_title
+    assert_select "section[aria-labelledby=chat-title] h2#chat-title", text: "Analyst"
+    assert_select "section.group\\/chat #chat-thread-messages[role=log]", 1, "rows are appended here"
+    assert_select "#chat-thread-messages [data-slot=message-scroller-item]", 0
+    assert_select "section.group\\/chat h3", text: "What do you want to see?"
+    welcome = css_select("section.group\\/chat h3").first.ancestors("div.absolute").first
+    assert_includes welcome["class"], "group-has-data-[slot=message-scroller-item]/chat:hidden",
+                    "the welcome lies over an empty transcript and leaves with the first row"
+    assert_select welcome, "button[data-slot=composer-prompt]", 4
+
+    chat.messages.create!(role: "user", content: "Top merchants?")
+    get chat_path(chat)
+    assert_select "#chat-thread-messages [data-slot=message-scroller-item]", 1
+    assert_select "#chat textarea[autofocus]", 0
   end
 
   test "stop cancels a running turn and answers with the slot stopping" do
@@ -45,7 +65,7 @@ class ChatsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert chat.reload.cancelled
     assert_equal :stopping, chat.composer_status
-    assert_match(/turbo-stream action="vreplace" target="composer-action"/, response.body)
+    assert_match(/turbo-stream action="vreplace" target="chat-action"/, response.body)
     assert_includes response.body, "data-stopping"
   end
 

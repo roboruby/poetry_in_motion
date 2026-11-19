@@ -8,10 +8,10 @@ module Workspace
     # A row appended on creation starts here; streamed frames and the settled
     # render both outrank it.
     INITIAL_VERSION = 0
-    MESSAGES_TARGET = "chat-messages".freeze
+    MESSAGES_TARGET = "chat-thread-messages".freeze
     SURFACES_TARGET = "surfaces".freeze
     STATUS_TARGET = "chat-status".freeze
-    COMPOSER_ACTION_TARGET = "composer-action".freeze
+    COMPOSER_ACTION_TARGET = "chat-action".freeze
 
     TurboStream = Poetry::Agent::AGUI::TurboStream
 

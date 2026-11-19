@@ -4,7 +4,7 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
   def slot(body)
-    Nokogiri::HTML5.fragment(body).at_css(%(turbo-stream[action="vreplace"][target="composer-action"] template))
+    Nokogiri::HTML5.fragment(body).at_css(%(turbo-stream[action="vreplace"][target="chat-action"] template))
   end
 
   test "a message persists at once, queues the analyst and answers with Stop" do
@@ -18,11 +18,11 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_predicate chat, :responding?
 
     action = slot(response.body).inner_html
-    assert_includes action, 'id="composer-action"'
+    assert_includes action, 'id="chat-action"'
     assert_includes action, "data-running"
-    assert_includes action, 'form="composer-stop"', "the Stop button names the Stop form"
+    assert_includes action, 'form="chat-stop"', "the Stop button names the Stop form"
     assert_match(/data-version="\d{13}"/, action, "the slot is stamped with the clock")
-    assert_no_match(/turbo-stream action="replace" target="composer"/, response.body, "the form is never replaced")
+    assert_no_match(/turbo-stream action="replace" target="chat"/, response.body, "the form is never replaced")
   end
 
   test "a streamed frame's row is marked as being written, and the stored row is not" do

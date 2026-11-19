@@ -25,6 +25,24 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/turbo-stream action="replace" target="composer"/, response.body, "the form is never replaced")
   end
 
+  test "a streamed frame's row is marked as being written, and the stored row is not" do
+    chat = Analyst.start
+    message = chat.messages.create!(role: "assistant", content: "Two merchants lead the quarter.")
+    row = lambda do |streamed|
+      html = ApplicationController.render(partial: "messages/row", locals: { message: message, version: 3, streamed: streamed })
+      Nokogiri::HTML5.fragment(html).at_css("##{message.dom_id_for_row}")
+    end
+    frame = row.call("Two merchants")
+    stored = row.call(nil)
+
+    assert frame.key?("data-streaming"), "the transcript reads this mark to speak for the reply"
+    assert_equal "off", frame["aria-live"], "no frame is read to a screen reader"
+    assert_equal "3", frame["data-version"]
+    assert_not stored.key?("data-streaming")
+    assert_nil stored["aria-live"]
+    assert_includes stored.text, "Two merchants lead the quarter."
+  end
+
   test "blank messages queue nothing and leave the draft alone" do
     chat = Analyst.start
     assert_no_enqueued_jobs do

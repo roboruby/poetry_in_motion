@@ -1,5 +1,11 @@
-<%# The row's id and data-version let poetry-agent's vreplace morph it in place, newest frame wins. %>
-<div id="<%= message.dom_id_for_row %>" data-version="<%= version %>" class="px-4 py-1.5<%= " hidden" if message.pending? && local_assigns[:streamed].blank? %>">
+<%# The row's id and data-version let poetry-agent's vreplace morph it in place, newest frame wins.
+    While the analyst's reply is a streamed frame the row is marked as being written and kept out of
+    the transcript's hearing: each frame would otherwise be read to a screen reader in pieces. The
+    transcript says once that a reply is being written, and says the reply once when the stored row,
+    drawn without the marks, morphs over the last frame. %>
+<% writing = local_assigns[:streamed].present? %>
+<%= tag.div id: message.dom_id_for_row, class: [ "px-4 py-1.5", ("hidden" if message.pending? && local_assigns[:streamed].blank?) ],
+            data: { version: version, streaming: ("" if writing) }, aria: { live: ("off" if writing) } do %>
   <% if message.action? %>
     <%= poetry_marker(variant: :separator) do |marker| %>
       <% marker.with_icon(name: :"mouse-pointer-click") %>
@@ -58,4 +64,4 @@
     <% end %>
   <% end %>
   <%= render "messages/ending", message: message if message.note.present? %>
-</div>
+<% end %>

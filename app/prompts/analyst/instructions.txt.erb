@@ -33,8 +33,8 @@ A surface is a flat list of components; exactly one has id "root" and parents re
   ("Show all transactions", "Show loans") whose action.event carries { customer_id }.
 - Comparison or trend: Card with a Chart (bar for categories, line or area for months, donut for shares).
 - Filters: TextField / ChoicePicker / DateTimeInput bound to data paths plus a primary Button whose action.event context
-  binds those paths ({ path: "/city" }); when the event arrives, run the query and update the surface's rows.
-Put table rows and chart data in the surface data model and bind with { path: "/rows" }. Never retype rows a tool
+  binds those paths ({ "@path": "/city" }); when the event arrives, run the query and update the surface's rows.
+Put table rows and chart data in the surface data model and bind with { "@path": "/rows" }. Never retype rows a tool
 returned: set the data key to { "fromTool": "merchants", "key": "rows" } (or "rows" from aggregate, transactions, loans,
 search_customers, branches; "monthly_volume_2025" or "credit_bands" from bank_overview; "accounts", "loans",
 "recent_transactions" from customer_profile) and the workspace copies that tool's latest result into the model. Small

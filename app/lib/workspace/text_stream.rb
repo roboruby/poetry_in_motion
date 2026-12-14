@@ -34,16 +34,20 @@ module Workspace
       flush if now - @flushed_at > INTERVAL
     end
 
-    # The text written before a stop, kept as a message of its own: RubyLLM
-    # destroys its empty placeholder row on a cancel, and with it the only
-    # home the streamed text had. A stopped reply is never finished, so what
-    # it left open (half a bold phrase, a link's address) is closed before
-    # it is stored: the settled row renders the text as it stands.
+    # The reply a stop cut short. RubyLLM keeps the text the stream had
+    # shown as a reply of its own, marked cancelled, and it is the chat's
+    # last row. A stopped reply is never finished, so what it left open
+    # (half a bold phrase, a link's address) is closed where it is stored:
+    # the settled row renders the text as it stands.
     #
-    # @return [Message, nil]
+    # @return [Message, nil] nil when the stop came before any text
     def keep_partial
-      text = Poetry::Ui::MarkdownTail.close(@buffer).strip
-      chat.messages.create!(role: "assistant", content: text) unless text.empty?
+      reply = chat.messages.order(:id).last
+      return unless reply&.assistant? && reply.finish_reason.to_s == "cancelled"
+
+      closed = Poetry::Ui::MarkdownTail.close(reply.content.to_s).strip
+      reply.update!(content: closed) unless closed == reply.content
+      reply
     ensure
       end_message
     end

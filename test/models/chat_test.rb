@@ -44,6 +44,8 @@ class ChatTest < ActiveSupport::TestCase
     chat = Analyst.start
     assert_equal :idle, chat.composer_status
 
+    # RubyLLM records a stop only for a run, or for a message waiting for one.
+    chat.add_message(role: :user, content: "Top merchants?")
     chat.begin_turn!
     assert_predicate chat, :responding?
     assert_equal :running, chat.composer_status

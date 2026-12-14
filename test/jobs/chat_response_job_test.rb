@@ -103,12 +103,13 @@ class ChatResponseJobTest < ActiveJob::TestCase
     chat = Analyst.start
     chat.add_message(role: :user, content: "Hello")
     chat.begin_turn!
-    # What RubyLLM does on a cancel: the text streams, then the placeholder
-    # row is destroyed and CancelledError is raised.
+    # What RubyLLM does on a cancel: the text streams, then what the stream
+    # had shown is kept as a reply marked cancelled and CancelledError is
+    # raised.
     stopped = lambda do |&block|
       row = chat.messages.create!(role: "assistant", content: "")
-      %w[Partly written].each { |word| block.call(Chunk.new("#{word} ", nil)) }
-      row.destroy!
+      %w[Partly **written].each { |word| block.call(Chunk.new("#{word} ", nil)) }
+      row.update!(content: "Partly **written ", finish_reason: "cancelled")
       raise RubyLLM::CancelledError
     end
 
@@ -118,7 +119,7 @@ class ChatResponseJobTest < ActiveJob::TestCase
       end
     end
 
-    assert_equal "Partly written", chat.messages.reload.order(:id).last.content, "the partial reply has a row of its own"
+    assert_equal "Partly **written**", chat.messages.reload.order(:id).last.content, "the partial reply is kept, closed where it stopped"
     assert streams.any? { |stream| stream.to_html.include?("Stopped") }
     assert streams.none? { |stream| stream.to_html.include?("hit an error") }
     assert_includes slots(streams).last, 'data-slot="composer-send"'

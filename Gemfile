@@ -71,7 +71,7 @@ git "https://github.com/roboruby/poetry.git", branch: "0.2.0", glob: "{,gems/*/}
   gem "poetry-agent"
 end
 
-gem "ruby_llm", "2.0.0"
+gem "ruby_llm", "2.2.3"
 # The parser poetry_markdown reads the analyst's replies with.
 gem "commonmarker", "~> 2.10"
 

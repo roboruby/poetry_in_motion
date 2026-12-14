@@ -3,7 +3,6 @@
 # they are created and morphed in place while the assistant streams.
 class Message < ApplicationRecord
   acts_as_message
-  has_many_attached :attachments
 
   # The prefix a surface action's user message carries, so the row renders
   # as an activity line and the agent knows the turn came from the UI.

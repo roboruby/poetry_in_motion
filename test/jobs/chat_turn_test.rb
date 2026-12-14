@@ -12,8 +12,24 @@ class ChatTurnTest < ActiveJob::TestCase
 
   # Each String is a chunk of the reply, a callable runs between two
   # chunks (the person pressing Stop), and an exception is the provider
-  # failing. It overrides the two methods a chat calls on its provider; if
-  # a RubyLLM upgrade changes them, this double is what to fix.
+  # failing. A provider answers through a protocol, the wire format it
+  # speaks; this one has no wire, so its protocol answers from the script.
+  # It overrides the one method a chat's request ends in; if a RubyLLM
+  # upgrade changes it, this double is what to fix.
+  class ScriptedProtocol < RubyLLM::Protocol
+    def complete(_messages, **, &block)
+      written = +""
+      provider.class.script.each do |step|
+        raise step if step.is_a?(Exception)
+        next step.call unless step.is_a?(String)
+
+        written << step
+        block&.call(RubyLLM::Chunk.new(role: :assistant, content: step))
+      end
+      RubyLLM::Message.new(role: :assistant, content: written, citations: Array(provider.class.citations))
+    end
+  end
+
   class ScriptedProvider < RubyLLM::Provider
     class << self
       attr_accessor :script, :citations
@@ -23,20 +39,9 @@ class ChatTurnTest < ActiveJob::TestCase
       def assume_models_exist? = true
     end
 
+    protocol :scripted, ScriptedProtocol
+
     def api_base = "http://scripted.invalid"
-    def preprocess_message(message, **) = message
-
-    def complete(_messages, **, &block)
-      written = +""
-      self.class.script.each do |step|
-        raise step if step.is_a?(Exception)
-        next step.call unless step.is_a?(String)
-
-        written << step
-        block&.call(RubyLLM::Chunk.new(role: :assistant, content: step))
-      end
-      RubyLLM::Message.new(role: :assistant, content: written, citations: Array(self.class.citations))
-    end
   end
   RubyLLM::Provider.register :scripted, ScriptedProvider
 

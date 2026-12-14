@@ -67,6 +67,7 @@ class ChatsControllerTest < ActionDispatch::IntegrationTest
 
   test "stop cancels a running turn and answers with the slot stopping" do
     chat = Analyst.start
+    chat.add_message(role: :user, content: "Top merchants?")
     chat.begin_turn!
     post stop_chat_path(chat), as: :turbo_stream
 

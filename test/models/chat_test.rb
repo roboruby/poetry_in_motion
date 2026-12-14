@@ -18,6 +18,23 @@ class ChatTest < ActiveSupport::TestCase
     assert_equal "", chat.surface_session.surface("customer-filter").data["city"]
   end
 
+  test "the surface counts agree with the replay, without one" do
+    busy = Analyst.start
+    compose_filter_surface(busy)
+    composer = Workspace::Composer.new(busy)
+    text = [ { "id" => "root", "component" => "Text", "text" => "hi" } ]
+    composer.render(surface_id: "second", title: "Second", components: text)
+    composer.render(surface_id: "second", title: "Second again", components: text)
+    composer.render(surface_id: "third", title: "Third", components: text)
+    composer.remove("third")
+    empty = Analyst.start
+
+    counts = Chat.surface_counts([ busy, empty ])
+    assert_equal busy.surface_ids.size, counts[busy.id]
+    assert_equal 2, counts[busy.id]
+    assert_equal 0, counts[empty.id]
+  end
+
   test "deleting a chat removes its events" do
     chat = Analyst.start
     compose_filter_surface(chat)

@@ -10,6 +10,20 @@ class Chat < ApplicationRecord
 
   scope :recent, -> { order(updated_at: :desc) }
 
+  # How many surfaces each of these chats holds, from one statement over the
+  # event log: a surface is live when the last word on it is a create. A list
+  # of workspaces asks this for every row, where a replay of each log would
+  # build thirty sessions to print thirty numbers.
+  #
+  # @param chats [Enumerable<Chat>]
+  # @return [Hash{Integer => Integer}] zero for a chat with none
+  def self.surface_counts(chats)
+    live = Hash.new { |hash, chat_id| hash[chat_id] = Set.new }
+    UiEvent.where(chat_id: chats.map(&:id), kind: %w[createSurface deleteSurface]).in_order.pluck(:chat_id, :surface_id, :kind)
+           .each { |chat_id, surface_id, kind| kind == "createSurface" ? live[chat_id].add(surface_id) : live[chat_id].delete(surface_id) }
+    Hash.new(0).merge!(live.transform_values(&:size))
+  end
+
   def display_title
     title.presence || first_prompt&.truncate(60) || "New workspace"
   end

@@ -2,7 +2,8 @@ class ChatsController < ApplicationController
   before_action :set_chat, only: %i[show destroy stop]
 
   def index
-    @chats = Chat.recent.limit(30)
+    @chats = Chat.recent.limit(30).to_a
+    @surface_counts = Chat.surface_counts(@chats)
   end
 
   # A new workspace, optionally opened with a first question.

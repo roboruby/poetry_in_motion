@@ -57,8 +57,10 @@ class ApplicationTool < RubyLLM::Tool
       merchant_city: transaction.merchant&.city }
   end
 
+  # One pass over the filtered set for all five figures.
   def summary_of(scope, column)
-    { count: scope.count, total: money(scope.sum(column)), average: money(scope.average(column)),
-      min: money(scope.minimum(column)), max: money(scope.maximum(column)) }
+    value = scope.klass.arel_table[column]
+    count, total, average, min, max = scope.pick(Arel.star.count, value.sum, value.average, value.minimum, value.maximum)
+    { count: count, total: money(total), average: money(average), min: money(min), max: money(max) }
   end
 end

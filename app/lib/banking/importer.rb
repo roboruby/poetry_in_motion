@@ -47,6 +47,9 @@ module Banking
       ensure
         connection.execute("DETACH DATABASE src")
       end
+      # The planner reads the tables' sizes from here: without them it joins
+      # a million transactions to their customers in the slow order.
+      connection.execute("ANALYZE")
       counts
     end
 

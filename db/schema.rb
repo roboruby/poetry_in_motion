@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_17_215823) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_180000) do
   create_table "accounts", id: :string, force: :cascade do |t|
     t.string "customer_id", null: false
     t.string "account_type", null: false
@@ -212,9 +212,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_215823) do
     t.string "merchant_id", null: false
     t.decimal "amount_usd", precision: 12, scale: 2
     t.datetime "transaction_date"
-    t.index ["account_id"], name: "index_transactions_on_account_id"
-    t.index ["merchant_id"], name: "index_transactions_on_merchant_id"
-    t.index ["transaction_date"], name: "index_transactions_on_transaction_date"
+    t.index ["account_id", "transaction_date", "amount_usd"], name: "index_transactions_on_account_date_amount"
+    t.index ["amount_usd"], name: "index_transactions_on_amount_usd"
+    t.index ["merchant_id", "transaction_date", "amount_usd"], name: "index_transactions_on_merchant_date_amount"
+    t.index ["transaction_date", "amount_usd"], name: "index_transactions_on_date_and_amount"
   end
 
   create_table "ui_events", force: :cascade do |t|

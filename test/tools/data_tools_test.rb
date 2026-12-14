@@ -12,6 +12,10 @@ class DataToolsTest < ActiveSupport::TestCase
     assert_equal 500.0, result["transactions"]["volume"]
     assert_equal 1, result["cards"]["expired"]
     assert_equal 5, result["credit_bands"].size
+    assert_equal 2, result["credit_bands"].sum { |band| band["customers"] }
+    assert_equal Customer.average(:credit_score).to_f.round(1), result["customers"]["average_credit_score"]
+    assert_equal Account.sum(:balance_usd).to_f.round(2), result["accounts"]["total_balance"]
+    assert_equal Card.count, result["cards"]["count"]
   end
 
   test "search customers by band and query" do
@@ -34,6 +38,7 @@ class DataToolsTest < ActiveSupport::TestCase
     result = run_tool(TransactionsTool, customer_id: "CUS0000000000ADA", limit: 1, order: "largest")
     assert_equal 2, result["summary"]["count"]
     assert_equal 200.0, result["summary"]["total"]
+    assert_equal({ "average" => 100.0, "min" => 80.0, "max" => 120.0 }, result["summary"].slice("average", "min", "max"))
     assert_equal 1, result["returned"]
     assert_equal 120.0, result["rows"].first["amount"]
     assert_equal "Babbage Books", result["rows"].first["merchant"]
@@ -44,6 +49,10 @@ class DataToolsTest < ActiveSupport::TestCase
     assert_equal [ { "key" => "2025-12", "value" => 380.0 } ], result["rows"]
     result = run_tool(AggregateTool, metric: "transaction_count", group_by: "merchant")
     assert_equal [ "Babbage Books", "Turing Grocers" ], result["rows"].map { |row| row["key"] }
+    assert_equal 2, result["groups"]
+    result = run_tool(AggregateTool, metric: "transaction_count", group_by: "merchant", limit: 1)
+    assert_equal [ 2, 1 ], [ result["groups"], result["rows"].size ]
+    assert_equal({ "groups" => 0, "rows" => [] }, run_tool(AggregateTool, metric: "transaction_count", group_by: "year", from: "2030-01-01").slice("groups", "rows"))
     result = run_tool(AggregateTool, metric: "account_balance", group_by: "credit_band")
     assert_equal({ "Excellent" => 92500.5, "Very poor" => 3200.25 }, result["rows"].to_h { |row| [ row["key"], row["value"] ] })
   end

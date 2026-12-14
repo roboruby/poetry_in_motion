@@ -31,11 +31,13 @@ class AggregateTool < ApplicationTool
     "card_count" => [ :cards, "COUNT(*)" ]
   }.freeze
 
-  # group_by => [table the key lives on (nil = the base's date), SQL]
+  # group_by => [table the key lives on (nil = the base's date), SQL]. A date
+  # is stored as text that opens with the year and the month, so the key is
+  # cut from it; parsing each of a million dates costs several times more.
   GROUPS = {
     "none" => nil,
-    "month" => [ nil, "strftime('%%Y-%%m', %s)" ],
-    "year" => [ nil, "strftime('%%Y', %s)" ],
+    "month" => [ nil, "substr(%s, 1, 7)" ],
+    "year" => [ nil, "substr(%s, 1, 4)" ],
     "account_type" => [ :accounts, "accounts.account_type" ],
     "card_type" => [ :cards, "cards.card_type" ],
     "customer_city" => [ :customers, "customers.city" ],
@@ -110,12 +112,15 @@ class AggregateTool < ApplicationTool
       return ok(metric: metric, group_by: "none", total: value.is_a?(Numeric) ? value : value.to_f)
     end
 
+    # The window counts the groups before the limit cuts them, so the number
+    # of groups comes back with the rows and not from a second pass.
     rows = scope.group(Arel.sql(key_sql))
                 .order(Arel.sql(ORDERS.fetch(ordering)))
                 .limit(limit_of(limit, default: 12, max: 100))
-                .pluck(Arel.sql("#{key_sql} AS key"), Arel.sql("#{aggregate} AS value"))
-                .map { |key, value| { key: key, value: value.is_a?(Numeric) ? value : value.to_f } }
-    ok(metric: metric, group_by: group, groups: scope.distinct.count(Arel.sql(key_sql)), rows: rows)
+                .pluck(Arel.sql("#{key_sql} AS key"), Arel.sql("#{aggregate} AS value"), Arel.sql("COUNT(*) OVER () AS groups"))
+    groups = rows.first&.last || 0
+    rows = rows.map { |key, value, _groups| { key: key, value: value.is_a?(Numeric) ? value : value.to_f } }
+    ok(metric: metric, group_by: group, groups: groups, rows: rows)
   end
 
   private

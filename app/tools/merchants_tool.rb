@@ -8,6 +8,8 @@ class MerchantsTool < ApplicationTool
   parameter :order, description: "volume (default) | count | name", required: false
   parameter :limit, type: :integer, description: "Rows to return, default 10, max 100", required: false
 
+  # The count is of merchant_id and not of id: the merchant index carries the
+  # date and the amount beside it, so the whole ranking is read from the index.
   def execute(query: nil, city: nil, from: nil, to: nil, order: nil, limit: nil)
     scope = Merchant.left_joins(:transactions)
     scope = scope.where("merchants.merchant_name LIKE ?", "%#{Merchant.sanitize_sql_like(query.to_s.strip)}%") if query.present?
@@ -25,7 +27,7 @@ class MerchantsTool < ApplicationTool
                 .order(ordering)
                 .limit(limit_of(limit, default: 10, max: 100))
                 .pluck(Arel.sql("merchants.id"), Arel.sql("merchants.merchant_name"), Arel.sql("merchants.city"),
-                       Arel.sql("COUNT(transactions.id) AS transaction_count"), Arel.sql("COALESCE(ROUND(SUM(transactions.amount_usd), 2), 0) AS volume"))
+                       Arel.sql("COUNT(transactions.merchant_id) AS transaction_count"), Arel.sql("COALESCE(ROUND(SUM(transactions.amount_usd), 2), 0) AS volume"))
                 .map { |id, name, merchant_city, count, volume| { id: id, name: name, city: merchant_city, transactions: count, volume: volume.to_f } }
     ok(returned: rows.size, rows: rows)
   end

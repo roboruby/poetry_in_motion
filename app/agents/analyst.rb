@@ -23,6 +23,10 @@ class Analyst
     chat.with_instructions(instructions, persist: false)
     chat.with_headers("HTTP-Referer" => "https://poetryui.com", "X-Title" => "Poetry in Motion")
     chat.with_max_output_tokens(MAX_OUTPUT_TOKENS)
+    # Every round of a turn sends the instructions and the tools again, some
+    # seven thousand tokens that never change: cached, they are read at a
+    # tenth of the price and the model starts sooner.
+    chat.with_caching
     chat
   end
 

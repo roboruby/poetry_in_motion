@@ -66,14 +66,16 @@ README.md explains the architecture; this file carries the rules.
   description.
 
 <!-- poetry:agents:begin -->
-## Building UI with poetry (106 components + 10 blocks)
+## Building UI with poetry (107 components + 11 blocks)
 
 - FIRST MOVE on any UI brief: call the poetry MCP `compose` tool with the
   task text, before writing any ERB. It routes to the matching vetted
   block (source included, adapt in place - the winning path for screens)
-  or to the right components. No MCP? `bin/rails g poetry:block --list`
-  and start from the closest block. Composing a screen from scratch when
-  a block matched is the known losing path.
+  or to the right components. No MCP? `bin/poetry start <the task>` gives
+  the same answer from a shell, and `bin/poetry` lists what else it has
+  (no `bin/poetry` in the app yet: `bin/rails g poetry:block --list`, and
+  start from the closest block). Composing a screen from scratch when a
+  block matched is the known losing path.
 - Compose with the `poetry_*` helpers (and the app's own components through
   the helpers they declare with `helper :name`); never hand-write `cn-*`
   classes, raw hex/oklch colors, or off-scale arbitrary values - tokens and
@@ -90,30 +92,34 @@ README.md explains the architecture; this file carries the rules.
   entry written by hand in the same file is kept across regenerations.
 - Machine catalog: `/poetry/llms.txt` (index + blocks) and `/poetry/llms-full.txt`
   (full contracts + Stimulus wiring: targets / values / actions / events).
-- Check comes LAST: `bin/rails poetry:check` as the FINAL action, after
-  the last edit (unknown components/slots/variants/wiring, icon names,
-  enum values, typed-slot props, helper + setter arity, yield-less
-  blocks, setter keywords, required content blocks, required slots,
-  component templates Herb will not compile, did-you-mean,
-  `POETRY_CHECK_JSON=1` for JSON; `poetry:install` adds the `herb` gem it
-  parses with, unless Rails brings it). An edit
+- Check comes LAST: `bin/poetry check <the files you wrote>` as the FINAL
+  action, after the last edit (unknown components/slots/variants/wiring,
+  icon names, enum values, typed-slot props, helper + setter arity,
+  yield-less blocks, setter keywords, required content blocks,
+  required slots, component templates Herb will not compile,
+  did-you-mean, `--json` for JSON; it does not boot the app. No
+  `bin/poetry` in the app yet: `bin/rails poetry:check`.
+  `poetry:install` adds the `herb` gem it parses with, unless Rails
+  brings it). An edit
   made after your last check is unverified markup - re-run it. Mailer
   templates (`*_mailer/`, the mailer layout) keep their inline colors:
   email has no tokens, so the raw-color rule is quiet there. Values that
   arrive from data meet a runtime tier: an off-list variant or a missing
   required option raises at construction in development and test.
 - Faster: the `poetry` MCP server (`.mcp.json`: command `bundle`, args
-  `["exec", "poetry-agent"]`, the poetry-agent gem) serves twelve tools from the live registry
+  `["exec", "poetry-agent"]`, the poetry-agent gem) serves thirteen tools from the live registry
   with no app boot - `compose`, `build_page`, `list_components`,
   `describe_component`, `check`, `list_blocks`, `describe_block`,
-  `list_recipes`, `find_icon` (which icon means this), `get_skill`, `guidance`, and
-  `report_gap` (a link that reports something the library lacked; nothing is sent).
+  `list_recipes`, `find_icon` (which icon means this), `get_skill`, `guidance`,
+  `report_feedback` (a link that reports what got in the way or could be better; nothing is
+  sent), and
+  `screenshot` (a picture of a page of the running app: look before you call a screen done).
   Prefer `compose` (or `build_page` for a
   whole screen) to start, and its `check` tool when iterating (pass `path:`
   for a file you wrote: one short call however long the page). Wire it
-  into every editor at once with `bin/rails g poetry:editor` (MCP
-  configs for VS Code / Cursor / Claude Code / Zed / RubyMine plus
-  registry-driven snippets).
+  into the editors in use with `bin/rails g poetry:editor` (MCP
+  configs for VS Code / Cursor / Claude Code / Codex / Gemini CLI,
+  a paste-block for Zed / RubyMine, plus registry-driven snippets).
 - Browser agents (WebMCP): opt a rendered component into the user's own
   agent with `webmcp: "name"` on the helper call - Combobox, Dialog, Sheet,
   Drawer, and Tabs declare tools (`describe_component` at `full` lists them);

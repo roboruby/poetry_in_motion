@@ -130,6 +130,7 @@
 [[data-slot=code-block]>&]:transition-opacity
 [[data-slot=code-block]>&]:z-10
 [[data-slot=combobox-trigger]:has(+[data-slot=combobox-clear]:not([hidden]))_&]:invisible
+[[data-slot=tag-group-grid]:has([data-slot=tag-group-tag])_&]:hidden
 [[data-state=masked]:not([data-disabled])_&]:cursor-pointer
 [[data-state=masked]:not([data-disabled])_&]:pointer-events-auto
 [[data-state=masked]_&]:flex
@@ -148,7 +149,6 @@
 [scrollbar-width:none]
 [scrollbar-width:thin]
 absolute
-accent-primary
 active:cursor-grabbing
 after:-inset-2
 after:-inset-x-3
@@ -173,8 +173,10 @@ after:w-1
 after:w-[2px]
 align-baseline
 animate-caret-blink
+animate-in
 animate-pulse
 animate-spin
+animation-duration-1000
 appearance-none
 aria-[orientation=horizontal]:after:-translate-y-1/2
 aria-[orientation=horizontal]:after:h-1
@@ -189,6 +191,8 @@ aria-disabled:pointer-events-none
 aria-expanded:opacity-100
 aria-invalid:border-destructive
 aria-invalid:ring-destructive/20
+aria-pressed:bg-destructive/10
+aria-pressed:text-destructive
 aspect-(--ratio)
 aspect-square
 aspect-video
@@ -198,8 +202,12 @@ backdrop:duration-450
 backdrop:opacity-[calc(1-var(--drawer-swipe-progress,0))]
 backdrop:transition-opacity
 basis-full
+before:-inset-y-1.5
+before:absolute
+before:inset-x-0
 bg-(--color-bg)
 bg-[Canvas]
+bg-accent
 bg-background
 bg-background/80
 bg-blend-color
@@ -359,6 +367,8 @@ cn-chart-tooltip-label
 cn-chart-tooltip-name
 cn-chart-tooltip-row
 cn-chart-tooltip-value
+cn-chart-zoom-button-box
+cn-chart-zoom-button-icon
 cn-checkbox
 cn-checkbox-indicator
 cn-code-block
@@ -625,6 +635,7 @@ cn-slider
 cn-slider-range
 cn-slider-thumb
 cn-slider-track
+cn-slider-value
 cn-stat-delta-positive
 cn-switch
 cn-switch-thumb
@@ -670,6 +681,7 @@ cn-trace-collapsible-content-inner
 cn-trace-collapsible-trigger
 cn-trace-icon
 cn-trace-line
+col-span-full
 col-start-1
 col-start-2
 col-start-3
@@ -717,15 +729,24 @@ data-[direction=start]:[&_svg]:rotate-180
 data-[direction=start]:data-[active=false]:-translate-y-full
 data-[direction=start]:top-4
 data-[disabled]:opacity-50
+data-[orientation=horizontal]:-translate-x-(--slider-end)
+data-[orientation=horizontal]:-translate-x-(--slider-mid)
+data-[orientation=horizontal]:-translate-x-(--slider-start)
 data-[orientation=horizontal]:-translate-y-1/2
+data-[orientation=horizontal]:bottom-full
+data-[orientation=horizontal]:end-0
 data-[orientation=horizontal]:end-[calc(100%-var(--slider-end))]
 data-[orientation=horizontal]:h-full
+data-[orientation=horizontal]:start-(--slider-end)
+data-[orientation=horizontal]:start-(--slider-mid)
 data-[orientation=horizontal]:start-(--slider-start)
 data-[orientation=horizontal]:start-[calc(var(--slider-end)-0.5rem)]
 data-[orientation=horizontal]:start-[calc(var(--slider-mid)-0.5rem)]
 data-[orientation=horizontal]:start-[calc(var(--slider-start)-0.5rem)]
 data-[orientation=horizontal]:top-1/2
 data-[orientation=vertical]:-translate-x-1/2
+data-[orientation=vertical]:bottom-(--slider-end)
+data-[orientation=vertical]:bottom-(--slider-mid)
 data-[orientation=vertical]:bottom-(--slider-start)
 data-[orientation=vertical]:bottom-[calc(var(--slider-end)-0.5rem)]
 data-[orientation=vertical]:bottom-[calc(var(--slider-mid)-0.5rem)]
@@ -733,7 +754,12 @@ data-[orientation=vertical]:bottom-[calc(var(--slider-start)-0.5rem)]
 data-[orientation=vertical]:flex-col
 data-[orientation=vertical]:h-full
 data-[orientation=vertical]:left-1/2
+data-[orientation=vertical]:start-full
+data-[orientation=vertical]:top-0
 data-[orientation=vertical]:top-[calc(100%-var(--slider-end))]
+data-[orientation=vertical]:translate-y-(--slider-end)
+data-[orientation=vertical]:translate-y-(--slider-mid)
+data-[orientation=vertical]:translate-y-(--slider-start)
 data-[orientation=vertical]:w-auto
 data-[orientation=vertical]:w-full
 data-[side=bottom]:-bottom-4.5
@@ -750,12 +776,16 @@ data-[status=pending]:*:data-[slot=trace-icon]:opacity-60
 data-[status=running]:*:data-[slot=trace-title]:shimmer
 data-[upload-state=error]:border-destructive/30
 data-[upload-state=idle]:border-dashed
+data-[variant=destructive]:text-destructive
 data-[variant=image]:*:[img]:aspect-square
 data-[variant=image]:*:[img]:object-cover
 data-[variant=image]:*:[img]:w-full
 data-[variant=image]:group-data-[upload-state=done]/attachment:opacity-100
 data-[variant=image]:group-data-[upload-state=idle]/attachment:opacity-100
 data-[variant=image]:opacity-60
+data-[variant=info]:text-info
+data-[variant=success]:text-success
+data-[variant=warning]:text-warning
 data-active:bg-background
 data-active:bg-muted/50
 data-active:focus:bg-muted
@@ -763,7 +793,9 @@ data-active:hover:bg-muted
 data-active:text-foreground
 data-autoscrolling:scrollbar-none
 data-closed:overflow-hidden
+data-disabled:cursor-default
 data-disabled:cursor-not-allowed
+data-disabled:opacity-40
 data-disabled:opacity-50
 data-disabled:pointer-events-none
 data-ending-style:absolute
@@ -816,6 +848,7 @@ duration-450
 duration-[0.35s]
 ease-[cubic-bezier(0.22,1,0.36,1)]
 ease-linear
+ease-out
 empty:hidden
 end-2
 field-sizing-content
@@ -825,6 +858,7 @@ file:inline-flex
 file:text-foreground
 fill-current
 fill-foreground
+fill-none
 fixed
 flex
 flex-1
@@ -835,6 +869,7 @@ flex-wrap
 focus-visible:border-ring
 focus-visible:opacity-100
 focus-visible:outline-1
+focus-visible:outline-2
 focus-visible:outline-hidden
 focus-visible:outline-ring
 focus-visible:ring-1
@@ -1047,6 +1082,7 @@ h-14
 h-2.5
 h-3
 h-4
+h-8
 h-9
 h-96
 h-[calc(100%-1px)]
@@ -1121,6 +1157,7 @@ justify-end
 justify-self-end
 justify-self-start
 justify-start
+last:border-b-0
 last:mt-0
 leading-7
 leading-none
@@ -1129,6 +1166,11 @@ leading-snug
 leading-tight
 left-0
 left-1/2
+lg:border-b-0
+lg:border-r
+lg:grid-cols-3
+lg:grid-cols-4
+lg:last:border-r-0
 line-clamp-1
 line-clamp-2
 list-none
@@ -1144,6 +1186,7 @@ max-w-(--skeleton-width)
 max-w-2xl
 max-w-3xl
 max-w-5xl
+max-w-6xl
 max-w-full
 max-w-max
 max-w-md
@@ -1153,6 +1196,7 @@ max-w-xl
 max-w-xs
 mb-(--drawer-inset,0px)
 mb-1.5
+mb-2
 mb-4
 mb-auto
 md:after:hidden
@@ -1172,6 +1216,7 @@ min-h-32
 min-h-64
 min-h-72
 min-h-[1lh]
+min-h-[200px]
 min-h-[var(--radix-select-trigger-height)]
 min-h-full
 min-h-lh
@@ -1188,7 +1233,9 @@ min-w-[var(--radix-select-trigger-width)]
 min-w-max
 ml-(--drawer-inset,0px)
 ml-auto
+motion-reduce:animate-pulse
 motion-reduce:shimmer-none
+motion-reduce:start-[30%]
 mr-(--drawer-inset,0px)
 mr-auto
 ms-auto
@@ -1211,6 +1258,7 @@ my-auto
 no-scrollbar
 no-underline
 noscript:data-pending-scroll:visible
+not-data-expanded:font-medium
 not-data-open:opacity-0
 not-data-open:translate-y-2
 nth-last-2:-mt-1
@@ -1228,6 +1276,7 @@ outline-hidden
 outline-none
 overflow-auto
 overflow-hidden
+overflow-visible
 overflow-x-auto
 overflow-x-hidden
 overflow-y-auto
@@ -1259,6 +1308,7 @@ pointer-events-none
 pr-2
 ps-2
 pt-1
+pt-24
 pt-4
 pt-64
 px-1
@@ -1276,6 +1326,7 @@ py-2
 py-6
 py-8
 relative
+repeat-infinite
 resize-none
 right-0
 right-1
@@ -1294,6 +1345,11 @@ rounded-sm
 rounded-xl
 row-span-2
 row-start-1
+row-start-2
+rtl:data-[orientation=horizontal]:translate-x-(--slider-end)
+rtl:data-[orientation=horizontal]:translate-x-(--slider-mid)
+rtl:data-[orientation=horizontal]:translate-x-(--slider-start)
+rtl:slide-in-from-right-[350%]
 rtl:translate-x-1/2
 scale-0
 scroll-fade-b
@@ -1323,6 +1379,8 @@ size-6
 size-8
 size-auto
 size-full
+slide-in-from-left-[350%]
+sm:[&:nth-last-child(-n+2)]:border-b-0
 sm:block
 sm:col-start-2
 sm:flex
@@ -1335,6 +1393,7 @@ sm:justify-between
 sm:justify-end
 sm:max-w-sm
 sm:min-h-0
+sm:odd:border-r
 sm:place-items-start
 sm:row-span-2
 sm:text-left
@@ -1348,8 +1407,10 @@ space-y-2
 space-y-2.5
 space-y-3
 space-y-4
+space-y-6
 sr-only
 start-0
+start-full
 static
 stroke-none
 tabular-nums
@@ -1411,11 +1472,11 @@ transition-opacity
 transition-transform
 translate-x-px
 translate-y-[calc(-50%_-_2px)]
-translate-y-px
 truncate
 typeset
 typeset-scroll
 underline
+underline-offset-2
 underline-offset-4
 w-(--anchor-width)
 w-(--popup-width)
@@ -1425,6 +1486,7 @@ w-0
 w-1
 w-10
 w-2.5
+w-2/5
 w-3/4
 w-4
 w-50

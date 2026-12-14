@@ -45,7 +45,7 @@ Slots: badge (Decorative presence dot, bottom-right; keep the status meaning in 
 - PART `avatar-fallback` - The initials layer (the content block) - always in the DOM, showing until the image covers it
 - PART `avatar-image` - The <img> layered absolutely over the fallback - only when src: is given; a failed load paints nothing
 - PART `avatar-badge` - The decorative presence dot (the badge slot), bottom-right
-In blocks: `app-shell` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+In blocks: `app-shell`, `dashboard` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: label: (the person's name) is the avatar's accessible name (role=img); without one the avatar renders decorative (aria-hidden) - right beside the visible name, wrong on its own.
 - RULE: The content block is the fallback (initials) and is also required - it is what shows while the image loads or when it fails.
 - RULE: The badge slot is decorative (a presence dot); put the status meaning in label:, not in the badge.
@@ -60,7 +60,7 @@ Content block REQUIRED (the visible status text) - a blockless call raises.
 - `variant:` (symbol) - one of default|secondary|destructive|outline|ghost|link|success|warning|info, default "default", required - The intent axis; success/warning/info are the soft record-status treatments.
 - `href:` (string) - Renders the pill as a real <a> - a navigational chip; the theme's link hover treatments activate on exactly this element.
 - PART `badge` - The status pill itself (a <span>; a real <a> when href: is given) - the whole component is this one element | states: data-variant=default|secondary|destructive|outline|ghost|link|success|warning|info (always - the resolved variant)
-In blocks: `data-index`, `pricing`, `section-card` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+In blocks: `dashboard`, `data-index`, `pricing`, `section-card` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: Badges are non-interactive status labels - never attach click handlers; use Button for actions. The one interactive form is href:, which renders the badge AS a real link (a navigational chip - the themes' [a&]:hover treatments activate).
 - RULE: The visible text is the content block: render ... { "beta" } - there is no label: option.
 - RULE: Pick the variant by intent (destructive = error states; success/warning/info = record status, e.g. Fulfilled/Processing/Syncing), never by color preference.
@@ -74,16 +74,18 @@ Class: Poetry::Ui::Card::Component - BEM block `poetry-ui-card`.
 - `content_class:` (string) - Extra classes merged into the body cell (caller classes win). A chat-in-a-card layout passes min-h-0 flex-1 p-0 so the transcript can flex and scroll.
 - `header_class:` (string) - Extra classes merged into the header row - border-b rules the title off from the body.
 - `title_tag:` (symbol) - one of h1|h2|h3|h4|h5|h6, default "h3" - The heading element for the title - pick it to fit the page outline.
-Slots: title (The heading line, rendered as a real heading element (title_tag:).), description (Muted one-liner under the title.), action (The header's trailing corner control (a button, menu, or link).), footer (The bottom row (actions/meta). class: merges into the footer div (a border-t divider is the canonical use); every other option (id:, data:, ...) rides onto the footer div verbatim.; with_footer yields NOTHING to the block - no |param|, write content directly).
+Slots: media (A visual above the title, inside the header (an avatar, an icon, a logo, a row of them): the header's first row, across its full width. With an action, the action moves down to sit beside the title.), title (The heading line, rendered as a real heading element (title_tag:).), description (Muted one-liner under the title.), action (The header's trailing corner control (a button, menu, or link).), footer (The bottom row (actions/meta). class: merges into the footer div (a border-t divider is the canonical use); every other option (id:, data:, ...) rides onto the footer div verbatim.; with_footer yields NOTHING to the block - no |param|, write content directly).
 - PART `card` - Root container - the vertical flex stack
-- PART `card-header` - The title row grid - gains a trailing auto column when card-action is present
+- PART `card-header` - The title row grid - gains a trailing auto column when card-action is present; card-media, when given, is its first row
+- PART `card-media` - The visual above the title (with_media) - the header's first row, spanning its columns
 - PART `card-title` - The heading (title_tag, h3 by default)
 - PART `card-description` - Muted one-liner under the title
 - PART `card-action` - The header's trailing corner control
 - PART `card-content` - The body - renders when the content block gives content (a header-and-footer card has no empty body cell)
 - PART `card-footer` - The bottom row (actions/meta)
-In blocks: `app-shell`, `pricing`, `section-card`, `stepper` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
-- RULE: Compose with the slots (title/description/action/footer) - never rebuild the header grid by hand.
+In blocks: `app-shell`, `dashboard`, `pricing`, `section-card`, `stepper` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+- RULE: Compose with the slots (media/title/description/action/footer) - never rebuild the header grid by hand.
+- RULE: A visual that heads the card above its title (an avatar, a logo, a row of initials) goes in with_media, inside the header - not in the body under the title.
 - RULE: The card body is the content block; use CardAction for the header-corner control.
 - RULE: The title renders as a real heading (h3 default) - set title_tag: to fit the page outline.
 
@@ -178,11 +180,14 @@ Class: Poetry::Ui::Collapsible::Component - BEM block `poetry-ui-collapsible`.
 Content block REQUIRED (the disclosed panel body) - a blockless call raises.
 Slot REQUIRED: with_trigger (the disclosure control) - a call without it raises.
 - `content_class:` (string) - Class merge seam for the panel - e.g. the height animation over --collapsible-panel-height. Root-level class: styles the root, not the panel.
+- `disabled:` (boolean) - default false - Locks the disclosure: the trigger is natively disabled, so the panel neither opens nor closes; data-disabled on the root and the trigger is the styling hook.
+- `heading_level:` (symbol) - one of h2|h3|h4|h5|h6 - Wraps the trigger in a heading of this level (:h2 to :h6) so the disclosure joins the page outline, as an accordion's triggers do; no heading by default.
 - `open:` (boolean) - default false - The server-rendered initial state; the trigger toggles it client-side.
 Slots: trigger (The disclosure control - a composed Button (keywords are Button props), wired for you (aria-expanded, aria-controls).; takes poetry_button props, not a block; with_trigger yields NOTHING to the block - no |param|, write content directly).
-- PART `collapsible` - The disclosure root - the state controller flips the pair here | states: data-open (expanded (server-rendered from open:; the controller flips the pair at runtime)); data-closed (collapsed (the server-rendered default))
-- PART `collapsible-trigger` - The disclosure button - a composed Button - mirrors aria-expanded | states: data-panel-open (its content is open (controller-written; absent while closed)); data-variant (always - the composed Button's variant axis); data-size (always - the composed Button's size axis)
-- PART `collapsible-content` - The disclosure panel - stays in the DOM when closed (hidden) and rides the presence helper on entry and exit | states: data-open (content is open or entering); data-closed (content is closed or animating out (hidden lands after the exit finishes)); data-starting-style (the first painted frame of an entry (controller-written)); data-ending-style (the whole exit, until hidden lands (controller-written)) | vars: --collapsible-panel-height (the measured panel height while it opens or closes, auto at rest (controller-written)); --collapsible-panel-width (the measured panel width while it opens or closes, auto at rest (controller-written))
+- PART `collapsible` - The disclosure root - the state controller flips the pair here | states: data-open (expanded (server-rendered from open:; the controller flips the pair at runtime)); data-closed (collapsed (the server-rendered default)); data-disabled (disabled: true - the disclosure is locked (styling hook; the trigger carries the native disabled attribute))
+- PART `collapsible-header` - The heading heading_level: wraps the trigger in (rendered only with heading_level:)
+- PART `collapsible-trigger` - The disclosure button - a composed Button - mirrors aria-expanded | states: data-panel-open (its content is open (controller-written; absent while closed)); data-variant (always - the composed Button's variant axis); data-size (always - the composed Button's size axis); data-disabled (disabled: true - stamped beside the native disabled attribute)
+- PART `collapsible-content` - The disclosure panel - a role=group named by its trigger; stays in the DOM when closed (hidden) and rides the presence helper on entry and exit | states: data-open (content is open or entering); data-closed (content is closed or animating out (hidden lands after the exit finishes)); data-starting-style (the first painted frame of an entry (controller-written)); data-ending-style (the whole exit, until hidden lands (controller-written)) | vars: --collapsible-panel-height (the measured panel height while it opens or closes, auto at rest (controller-written)); --collapsible-panel-width (the measured panel width while it opens or closes, auto at rest (controller-written))
 - WIRING root: `poetry--core--state` registers
 - WIRING trigger: `poetry--core--state` actions toggle on click; targets trigger
 - WIRING content: `poetry--core--state` targets content
@@ -192,6 +197,8 @@ Slots: trigger (The disclosure control - a composed Button (keywords are Button 
 - RULE: Content stays in the DOM when closed (hidden) - do not conditionally render it.
 - RULE: For URL-controlled disclosure without JS, render open: from params - the same markup serves both.
 - RULE: To animate the panel's height, pass content_class: "h-(--collapsible-panel-height) overflow-hidden transition-[height] data-starting-style:h-0 data-ending-style:h-0" - the controller measures the panel into --collapsible-panel-height while it opens or closes and sets it back to auto at rest.
+- RULE: heading_level: wraps the trigger in a heading (:h2 to :h6) where the disclosure opens a section of the page; the open panel is a group named by its trigger.
+- RULE: disabled: true locks the disclosure (a natively disabled trigger) - never disable the trigger alone or put disabled on the root by hand.
 
 ## data_table (`poetry_data_table`)
 
@@ -208,7 +215,8 @@ Slot REQUIRED: with_column (at least one column) - a call without it raises.
 - `filter_placeholder:` (string) - default "Filter…" - The filter input's placeholder text.
 - `frame:` (string) - Wrap in a <turbo-frame data-turbo-action="advance"> so hosts with Turbo scope the round trip to the table while the URL still advances. The host response must render the same frame id.
 - `scroll_label:` (string) - Accessible name for the sticky scroll region; falls back to caption:.
-- `selectable:` () - Row selection: a lambda mapping each row to its id turns the feature ON - a leading checkbox column (select-all with a real indeterminate middle state, shift ranges, count announcements) whose checkboxes ARE the form value (selection_name[], plain checkboxes with no JS). Pair with the action-bar block for bulk actions.
+- `select_on_row_click:` (boolean) - default false - With selectable:, a click anywhere on a row toggles its checkbox (Shift ranges as a Shift click on the box does); a click on a link, button, field or other control in the row keeps its own job, and the checkbox stays the row's keyboard and screen-reader path. ArgumentError without selectable:.
+- `selectable:` () - Row selection: a lambda mapping each row to its id turns the feature ON - a leading column of Poetry Checkboxes (select-all with a real indeterminate middle state, shift ranges, count announcements) whose native inputs ARE the form value (selection_name[], the row's id when checked). Pair with the action-bar block for bulk actions.
 - `selection_name:` (string) - default "selected_ids" - The checkbox field name; selected row ids post as selection_name[].
 - `sticky_header:` (boolean) - default false - Forwarded to the inner Table: sticky_header pins the thead while the table's scroll container scrolls; container_class caps that container's height ("max-h-96") - without a cap nothing sticks. The sticky scroll region needs an accessible name (the ScrollArea rule); scroll_label: falls back to caption:.
 Slots: columns (Columns are DECLARED here and rendered per row by the template. A sortable column's key must be in the state's whitelist - catching drift between the view's columns and the controller's sortable: list at render, not as a silently unsortable header.; many; with_column REQUIRES a content block (the cell renderer - { |row| ... })).
@@ -219,8 +227,9 @@ Slots: columns (Columns are DECLARED here and rendered per row by the template. 
 - PART `data-table-footer` - The Pagination row - renders when total: is more than one page
 In blocks: `action-bar` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - WIRING root (if selectable?): `poetry--core--table-selection` registers; values label
-- WIRING select_all: `poetry--core--table-selection` actions toggleAll on change; targets all
-- WIRING row_checkbox: `poetry--core--table-selection` actions press on pointerdown/keydown, toggled on change
+- WIRING select_all: `poetry--core--table-selection` actions toggleAll on poetry:checkbox:change; targets all
+- WIRING row_checkbox: `poetry--core--table-selection` actions press on pointerdown/keydown, toggled on poetry:checkbox:change
+- WIRING body_row (if select_on_row_click): `poetry--core--table-selection` actions rowClick on click
 - RULE: Build State.from_params(params, sortable: [...]) in the controller - NEVER order by raw params; the whitelist is what makes state.order_clause injection-safe.
 - RULE: Column cell blocks RETURN the cell content ({ |row| row.title }) - they must not write to the template buffer.
 - RULE: Sort/filter/page are URL state over GET links and a GET form. Row mutations (inline edit, row actions) belong to poetry-reactive components rendered inside cells - never to this component.
@@ -307,6 +316,25 @@ Class: Poetry::Ui::Meter::Component - BEM block `poetry-ui-meter`.
 - RULE: label: is REQUIRED - the meter's accessible name and visible caption.
 - RULE: value_text: replaces the visible readout verbatim ("3 of 4 seats"); without it the readout shows the percentage of the RANGE. No aria-valuetext - ARIA 1.2 deprecated it on role=meter; aria-valuenow carries the value.
 
+## sparkline (`poetry_sparkline`)
+
+A trend at a glance: a small line through a series of numbers.
+
+Class: Poetry::Ui::Sparkline::Component - BEM block `poetry-ui-sparkline`.
+- `area:` (boolean) - default false - Set true to tint the area under the line.
+- `label:` (string) - The accessible name. Without one the line is decorative (aria-hidden).
+- `values:` (list) - required - The series, oldest first: two or more numbers.
+- `variant:` (symbol) - one of default|success|warning|info|destructive, default "default" - The line's color by state; default is the theme's primary.
+- PART `sparkline` - Root svg (role=img with the accessible name, or aria-hidden without label:) - the area and the line are drawn inside it | states: data-variant=default|success|warning|info|destructive (always - the resolved variant)
+- PART `sparkline-area` - The tinted shape under the line - renders with area: true
+- PART `sparkline-line` - The line through the series
+In blocks: `dashboard` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+- RULE: values: is the series, oldest first: two or more numbers. The line scales to the series' own range, so it shows shape, never magnitude - the number itself belongs beside it (a Stat's value).
+- RULE: The home for one is a Stat's media slot: stat.with_media { poetry_sparkline(values: ...) }, or a table cell beside the figure it explains.
+- RULE: label: names it for assistive technology ("Velocity over five sprints"). Leave it out only where the text beside it already says how the number moved - then it is decorative.
+- RULE: variant: colors the line by state (success / warning / info / destructive), Badge's status words: color follows what the movement means, not its direction - a falling error rate is success.
+- RULE: A Sparkline has no axes, legend or tooltip. A chart that needs them is poetry-charts'.
+
 ## stat (`poetry_stat`)
 
 A single KPI: a muted label over a large metric value.
@@ -324,10 +352,11 @@ Slots: description (Muted supporting copy rendered under the value.), media (The
 - PART `stat-delta` - The change pill beside the value - arrow icon + delta text with an sr-only trend word | states: data-trend=up|down|flat (always - the arrow direction); data-sentiment=positive|negative|neutral (always - resolved sentiment (trend-derived unless overridden))
 - PART `stat-description` - Muted supporting copy under the value
 - PART `stat-media` - The trend-visual slot (sparkline, chart, glyph) below the text stack
-- RULE: One Stat is ONE metric: label: names it, the content block is the value - compose several in a grid (typically each inside a Card) for a dashboard row.
+In blocks: `dashboard` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+- RULE: One Stat is ONE metric: label: names it, the content block is the value - compose several as ONE bordered band (a grid in a single rounded border, a divider between them) for a dashboard row; four identical cards in a row read as a wall. The dashboard block shows it.
 - RULE: delta: carries the change text ('+12.5%'); trend: (up/down/flat) sets the arrow and the default sentiment. Override sentiment: :positive when DOWN is the good direction (costs, churn, error rate) - color follows sentiment, never the arrow.
 - RULE: Keep the value textual - tabular numerals are already applied; units and formatting belong in the content ('$45,231', '99.98%').
-- RULE: A Stat is not a chart: a trend over time goes in the media slot (or use poetry-charts).
+- RULE: A Stat is not a chart: the shape of a trend goes in the media slot as a Sparkline (stat.with_media { poetry_sparkline(values: [...]) }); a chart with axes is poetry-charts'.
 
 ## table (`poetry_table`)
 
@@ -346,7 +375,7 @@ Content block REQUIRED (the table sections (poetry_table_* helpers)) - a blockle
 - PART `table-row` - A <tr> (poetry_table_row) in any section | states: data-selected (the row is marked selected (presence attribute, no value) - the theme tints it)
 - PART `table-head` - A column header <th> (poetry_table_head)
 - PART `table-cell` - A data <td> (poetry_table_cell)
-In blocks: `data-index` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+In blocks: `dashboard`, `data-index` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: Compose the table with the part helpers (poetry_table_header/_body/_row/_head/_cell) - they carry the data-slot + classes onto real thead/tbody/tr/th/td.
 - RULE: A column header is poetry_table_head (a <th>); a data cell is poetry_table_cell (a <td>).
 - RULE: Mark a selected row with data-selected on poetry_table_row - never a bespoke highlight class.
@@ -361,12 +390,14 @@ Class: Poetry::Ui::TagGroup::Component - BEM block `poetry-ui-tag_group`.
 - `described_by:` (string) - Space-separated hint/error ids for the GRID (the labelled element) - a raw aria-describedby in html_attributes would land on the outer wrapper div, unassociated for AT.
 - `label:` (string) - required - The grid's accessible name, rendered as a caption span. Required.
 - `name:` (string) - Makes the group a form value: one hidden <name>[] input submits per tag.
-Slots: tags (Declares one chip. value: is its identity (and form value); label: is the accessible name and the visible text when no block is given; removable: false drops the remove button.; many; with_tag yields NOTHING to the block - no |param|, write content directly).
+Slots: empty (What the group shows while it holds no tag ("No topics yet"). Rendered whenever given and hidden while any tag remains, so it shows when the last tag is removed. Without it an empty group shows nothing.), tags (Declares one chip. value: is its identity (and form value); label: is the accessible name and the visible text when no block is given; removable: false drops the remove button; href: makes it a link tag (its text is the link, Enter on the tag follows it).; many; with_tag yields NOTHING to the block - no |param|, write content directly).
 - PART `tag-group` - The labelled wrapper - caption span + grid stack here
 - PART `tag-group-label` - The caption span (label:), wired via aria-labelledby (a grid is not a labelable form control - never a <label>)
 - PART `tag-group-grid` - The tag collection (role=grid; role=group + the tab stop when empty) - roving focus, removal keys, and the focus-scoped live region ride here | states: data-empty (no tags remain (controller-kept after removals))
-- PART `tag-group-tag` - One chip (role=row > gridcell): content, the remove button, and - in form mode - the hidden name[] input | states: data-disabled (the tag is disabled (skipped by arrows and removal)); data-value (always - the tag's value (the remove event's detail and the hidden input's value))
+- PART `tag-group-tag` - One chip (role=row > gridcell): content, the remove button, and - in form mode - the hidden name[] input | states: data-disabled (the tag is disabled (skipped by arrows and removal; aria-disabled is its twin for assistive technology)); data-value (always - the tag's value (the remove event's detail and the hidden input's value))
 - PART `tag-group-remove` - The per-tag remove button - tabbable (Tab steps from the row into it), removes exactly its own tag
+- PART `tag-group-link` - A link tag's text (href:) - an <a> off the tab order: the tag is the stop and Enter on it follows the link; a disabled tag renders its text bare
+- PART `tag-group-empty` - with_empty's content, inside the grid after the tags - hidden while the grid holds a tag (read from the rows with :has, so a removal or a streamed tag moves it)
 - WIRING grid: `poetry--core--tag-group` registers; actions keydown on keydown | `poetry--core--roving-focus` registers; values orientation, loop; actions keydown on keydown
 - WIRING remove: `poetry--core--tag-group` actions remove on click
 - BEHAVIOR roving_focus (on grid) - Arrow, Home and End keys move focus across the group's items.
@@ -375,6 +406,8 @@ Slots: tags (Declares one chip. value: is its identity (and form value); label: 
 - RULE: name: turns the group into a form value - one hidden <name>[] input per tag submits; removing a tag removes its input.
 - RULE: Removal is cancelable: listen for poetry:tag-group:remove and preventDefault to own the removal server-side (Turbo re-render).
 - RULE: Choosing from options is Combobox multiple; toggling fixed choices is ToggleGroup - a TagGroup holds items that exist until removed.
+- RULE: A tag that leads somewhere takes href: - its text renders as a link and Enter on the focused tag follows it; never wrap a tag's block in your own <a>.
+- RULE: with_empty is what the group shows with no tag (rendered always, shown only while no tag remains, so a removal that empties the group shows it).
 
 ## timeline (`poetry_timeline`)
 
@@ -402,17 +435,17 @@ Slots: items (Declares one event: title:, optional time: (renders a <time>), opt
 A horizontal group of controls that acts as one keyboard tab stop - Tab passes over the group, Arrow keys move between its controls.
 
 Class: Poetry::Ui::Toolbar::Component - BEM block `poetry-ui-toolbar`.
-Slot REQUIRED: with_button (at least one control (with_button / with_input)) - a call without it raises.
+Slot REQUIRED: with_button (at least one control (with_button / with_input / with_toggle_group)) - a call without it raises.
 - `orientation:` (symbol) - one of horizontal|vertical, default "horizontal" - The strip's axis; :vertical stacks the controls and flips the arrow keys.
 - `label:` (string) - required - The toolbar's accessible name. Required.
 - `loop:` (boolean) - default true - Whether arrow navigation wraps at the ends.
-Slots: items (The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_separator (its orientation flips automatically).; many; types button|input|separator - one with_<type> setter each, options as keywords).
+Slots: items (The control slots: with_button (a real Button - tag: :a makes it a link), with_input (search/filter), with_toggle_group (a ToggleGroup whose items join the strip's Tab stop and arrows, in the strip's orientation), with_separator (role=separator, its orientation flips automatically).; many; types button|input|toggle_group|separator - one with_<type> setter each, options as keywords).
 - PART `toolbar` - The role=toolbar root - one Tab stop; arrow keys rove across the slotted controls (roving-focus, with the caret guard protecting inputs) | states: data-orientation=horizontal|vertical (always - which arrows rove)
 - WIRING `poetry--core--roving-focus`: values loop, manageTabindex, orientation; actions keydown; events poetry--core--roving-focus:entry
 - RULE: A Toolbar is ONE Tab stop: arrows move between its controls - use it for grouped actions over a surface (table bulk actions, editor strips), never as page navigation.
-- RULE: Compose through the typed slots: with_button (a real poetry Button - tag: :a makes it a link), with_input (search/filter - the caret keeps its arrow keys), with_separator (orientation flips automatically).
+- RULE: Compose through the typed slots: with_button (a real poetry Button - tag: :a makes it a link), with_input (search/filter - the caret keeps its arrow keys), with_toggle_group (a ToggleGroup), with_separator (announced as a separator between groups; orientation flips automatically). Only the slots render: markup in the block raises in development.
 - RULE: label: is the toolbar's accessible name and is required - screen readers announce it on entry.
-- RULE: A ToggleGroup composed inside keeps its own arrow navigation (its items rove locally); place it between separators so the seam reads as a group.
+- RULE: A toggle group goes in with with_toggle_group: its items join the toolbar's one Tab stop and arrow order (arrows move, Space/Enter press) and it takes the toolbar's orientation. Give it label: and place it between separators so the seam reads as a group.
 
 ## tree (`poetry_tree`)
 
@@ -421,16 +454,17 @@ A hierarchical list of expandable, selectable nodes.
 Class: Poetry::Ui::Tree::Component - BEM block `poetry-ui-tree`.
 - `label:` (string) - required - The tree's accessible name. Required.
 - PART `tree` - The treegrid container (role=treegrid, the accessible name) - roving focus, expansion keys, and typeahead ride here; rows are FLAT siblings
-- PART `tree-item` - One row (role=row > gridcell) - hierarchy in aria-level/posinset/setsize, indentation via --poetry-tree-level; rows under a collapsed ancestor render hidden | states: data-expanded (the row's subtree is open (parents only; aria-expanded is the canonical twin)); data-disabled (the item is disabled (skipped by arrows and typeahead)); data-value (always - the toggle event's identity); data-level (always - the 1-based depth (aria-level's twin; --poetry-tree-level drives the indent)) | vars: --poetry-tree-level (the 1-based depth - indentation is calc((level - 1) * step) in the dictionary)
-- PART `tree-item-toggle` - The chevron (parents only): tabindex -1, never steals focus, aria-label flips Expand/Collapse | states: data-expand-label (always - the localized Expand string the controller swaps in on collapse); data-collapse-label (always - the localized Collapse string the controller swaps in on expand)
-- PART `tree-item-label` - The row's text - a link when href: is given
+- PART `tree-item` - One row (role=row > gridcell) - hierarchy in aria-level/posinset/setsize, indentation via --poetry-tree-level; rows under a collapsed ancestor render hidden | states: data-expanded (the row's subtree is open (parents only; aria-expanded is the canonical twin)); data-disabled (the item is disabled (skipped by arrows and typeahead)); data-current (the item is the page being shown (current: true; its label carries aria-current="page")); data-current-ancestor (a row above the current one, so it holds the current page; without data-expanded it hides it); data-value (always - the toggle event's identity); data-level (always - the 1-based depth (aria-level's twin; --poetry-tree-level drives the indent)) | vars: --poetry-tree-level (the 1-based depth - indentation is calc((level - 1) * step) in the dictionary)
+- PART `tree-item-toggle` - The chevron (parents only): tabindex -1, never steals focus, named by its aria-label (flips Expand/Collapse) and the row's label - "Collapse Documents" | states: data-expand-label (always - the localized Expand string the controller swaps in on collapse); data-collapse-label (always - the localized Collapse string the controller swaps in on expand)
+- PART `tree-item-label` - The row's text - a link when href: is given; it names the row (aria-labelledby) and, after its word, the row's toggle; the current row's carries aria-current="page"
 - WIRING root: `poetry--core--tree` registers; actions keydown on keydown, press on click
 - WIRING toggle: `poetry--core--tree` actions pressStart on pointerdown, toggle on click
 - RULE: Hierarchical expandable lists are a Tree - never hand-rolled nested <ul>s with click handlers; the treegrid semantics, expansion keys, and focus rules ride the controller.
 - RULE: label: is REQUIRED (the treegrid's accessible name).
-- RULE: Items: tree.with_item(text:, value:, expanded:, disabled:, href:) with nesting via the block - the component flattens and computes aria-level/posinset/setsize.
+- RULE: Items: tree.with_item(text:, value:, expanded:, disabled:, href:, current:) with nesting via the block - the component flattens and computes aria-level/posinset/setsize.
 - RULE: Expansion is client state; persist it by listening for poetry:tree:toggle and re-rendering with expanded: from your store.
 - RULE: Navigation destinations take href: (the label renders as a link); a Tree is not a menu - actions belong to DropdownMenu, picking to Select/Combobox.
+- RULE: Mark the page being shown with current: true on its item, never with a class: its label gets aria-current="page", its row data-current, every row above it data-current-ancestor (style a collapsed one with [data-current-ancestor]:not([data-expanded])), and it takes Tab.
 
 ## typeset (`poetry_typeset`)
 

@@ -56,14 +56,20 @@ group :test do
   gem "selenium-webdriver"
 end
 
-# This branch reads Poetry from the checkout beside the app: the Composer
-# and A2UI 1.0 are on its 0.2.0 branch and not released. Back to the
-# released gems and their floors once a release carries them.
-poetry_checkout = File.expand_path("../poetry", __dir__)
-%w[poetry-core poetry-lucide poetry-ui poetry-charts poetry-agent].each do |name|
-  gem name, path: File.join(poetry_checkout, "gems", name)
+# Poetry comes from its 0.2.0 branch on GitHub: the Composer, the chat
+# block and A2UI 1.0 are there and not released yet. One source, so the
+# lockfile names one revision for the whole family; `bundle update
+# --conservative poetry poetry-core poetry-lucide poetry-ui poetry-charts
+# poetry-agent` moves it to the branch's head. Back to the released gems
+# and their floors once a release carries them.
+git "https://github.com/roboruby/poetry.git", branch: "0.2.0", glob: "{,gems/*/}*.gemspec" do
+  gem "poetry"
+  gem "poetry-core"
+  gem "poetry-lucide"
+  gem "poetry-ui"
+  gem "poetry-charts"
+  gem "poetry-agent"
 end
-gem "poetry", path: poetry_checkout
 
 gem "ruby_llm", "2.0.0"
 # The parser poetry_markdown reads the analyst's replies with.

@@ -1,46 +1,29 @@
-PATH
-  remote: ../poetry/gems/poetry-agent
-  specs:
-    poetry-agent (0.1.13)
-      event_stream_parser (~> 1.0)
-      faraday (~> 2.0)
-      mcp (~> 1.9)
-      poetry-core (= 0.1.13)
-
-PATH
-  remote: ../poetry/gems/poetry-charts
-  specs:
-    poetry-charts (0.1.13)
-      poetry-core (= 0.1.13)
-
-PATH
-  remote: ../poetry/gems/poetry-core
-  specs:
-    poetry-core (0.1.13)
-      rails (~> 8.0)
-      tailwind_merge (~> 1.3)
-      view_component (~> 4.0)
-      zeitwerk (~> 2.6)
-
-PATH
-  remote: ../poetry/gems/poetry-lucide
-  specs:
-    poetry-lucide (0.1.13)
-      poetry-core (= 0.1.13)
-
-PATH
-  remote: ../poetry/gems/poetry-ui
-  specs:
-    poetry-ui (0.1.13)
-      poetry-core (= 0.1.13)
-
-PATH
-  remote: ../poetry
+GIT
+  remote: https://github.com/roboruby/poetry.git
+  revision: a8cd608c41500cd90395ed55c804044eec1412c6
+  branch: 0.2.0
+  glob: {,gems/*/}*.gemspec
   specs:
     poetry (0.1.13)
       poetry-core (= 0.1.13)
       poetry-lucide (= 0.1.13)
       poetry-ui (= 0.1.13)
+    poetry-agent (0.1.13)
+      event_stream_parser (~> 1.0)
+      faraday (~> 2.0)
+      mcp (~> 1.9)
+      poetry-core (= 0.1.13)
+    poetry-charts (0.1.13)
+      poetry-core (= 0.1.13)
+    poetry-core (0.1.13)
+      rails (~> 8.0)
+      tailwind_merge (~> 1.3)
+      view_component (~> 4.0)
+      zeitwerk (~> 2.6)
+    poetry-lucide (0.1.13)
+      poetry-core (= 0.1.13)
+    poetry-ui (0.1.13)
+      poetry-core (= 0.1.13)
 
 GEM
   remote: https://rubygems.org/

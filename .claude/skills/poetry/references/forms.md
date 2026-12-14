@@ -20,7 +20,7 @@ Class: Poetry::Ui::Autocomplete::Component - BEM block `poetry-ui-autocomplete`.
 - PART `autocomplete` - Root wrapper carrying the controller + popper pair
 - PART `autocomplete-input` - The REAL text input - role=combobox with aria-expanded tracking the popup, the form value itself
 - PART `autocomplete-content` - The popper-positioned popup shell | states: data-open (popup visible); data-closed (popup hidden (the server-rendered default)); data-empty (no item matches the query - the empty state shows)
-- PART `autocomplete-list` - role=listbox holding the options
+- PART `autocomplete-list` - role=listbox holding the options, named by the field's label as the input is
 - PART `autocomplete-item` - One suggestion - role=option; commit writes its label (or value:) into the input | states: data-label (always - what filtering matches and commit writes); data-value (value: given - overrides the committed text); data-highlighted (the keyboard/pointer highlight); data-disabled (disabled: - skipped by filtering and commit)
 - PART `autocomplete-empty` - The no-matches message (hidden while anything matches)
 - WIRING root: `poetry--core--autocomplete` registers; values open_on_focus (if) | `poetry--core--popper` registers; values side_offset
@@ -56,7 +56,7 @@ Slots: leading (Optional leading visual, rendered inside the icon span.), traili
 - PART `icon` - Wrapper span around leading/trailing slot content - sizes and centers whatever it holds
 - PART `label` - The content block's span (display: contents - children join the root's flex row directly)
 - PART `spinner` - The loading indicator, swapped in for the leading icon while loading:
-In blocks: `action-bar`, `app-shell`, `chat`, `data-index`, `destructive-panel`, `page-header`, `pricing`, `stepper`, `top-nav` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
+In blocks: `action-bar`, `app-shell`, `chat`, `dashboard`, `data-index`, `destructive-panel`, `page-header`, `pricing`, `stepper`, `top-nav` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
 - RULE: Use poetry_button - never a raw <button> with hand-written Tailwind.
 - RULE: The visible text is the content block: poetry_button { "Save" }. label: is ONLY the accessible name.
 - RULE: Icon-only buttons (size: :icon*) MUST pass label: (the accessible name).
@@ -86,34 +86,40 @@ A month grid for selecting single dates or ranges.
 
 Class: Poetry::Ui::Calendar::Component - BEM block `poetry-ui-calendar`.
 - `caption_layout:` (symbol) - default "label" - :label shows the month text; :dropdown swaps it for month + year selects (jump navigation).
+- `fixed_weeks:` (boolean) - default true - Draws six weeks in every month, so the grid keeps one height; false draws only the weeks the month needs (four to six).
+- `heading_level:` (symbol) - one of h2|h3|h4|h5|h6 - Renders the month caption as this heading element (:h2 to :h6) so it joins the page's outline; unset, the caption is a plain div. Under caption_layout: :dropdown the caption holds the selects and stays a div.
 - `mode:` (symbol) - default "single" - Picks one date (:single) or a span (:range). Range selection completes on the second click; a click before the start swaps, a re-click clears.
 - `name:` (string) - Makes the calendar a form control: the pick posts as an ISO string in a hidden input; range mode posts name[start] + name[end].
+- `outside_days:` (symbol) - one of selectable|disabled, default "selectable" - The neighbouring months' days that fill the first and last weeks: :selectable keeps them live buttons, :disabled draws them disabled (out of the tab order, not selectable, announced unavailable).
 - `week_numbers:` (boolean) - default false - Adds the ISO week-number column (each row's Thursday decides the number).
 - `week_start:` (integer) - default 0 - The first weekday column (0 = Sunday .. 6 = Saturday).
+- `weekday_format:` (symbol) - one of short|narrow, default "short" - The weekday column labels: :short is two letters of the locale's abbreviated name (Su, Mo), :narrow one (S, M). Either way each header is named by the full day name for assistive technology.
 - PART `calendar` - Root wrapper - the calendar controller (navigation, selection, roving arrow keys) rides here
 - PART `calendar-nav` - The header row - previous/next month Buttons around the caption
-- PART `calendar-caption` - The month label ('July 2026') - the controller rewrites it on navigation from the localized month names; under caption_layout: :dropdown it holds the month/year NativeSelect pair instead (the controller reflects navigation into them)
+- PART `calendar-caption` - The month label ('July 2026'), a div or the heading heading_level: names - the controller rewrites it on navigation from the localized month names; under caption_layout: :dropdown it holds the month/year NativeSelect pair instead (the controller reflects navigation into them)
 - PART `calendar-week-number` - The ISO week column (week_numbers:) - a columnheader stub plus one muted rowheader number per week; non-interactive
 - PART `calendar-dropdown` - One caption dropdown unit (caption_layout: :dropdown) - the visible label with the real <select> stretched invisibly over it (the invisible-overlay pattern) | states: data-calendar-unit=month|year (always - which unit this select drives)
 - PART `calendar-caption-label` - The visible text + chevron of a caption dropdown (aria-hidden - the overlaid select carries the value)
 - PART `calendar-dropdown-value` - The label's text span - the controller rewrites it on navigation (month name or year)
-- PART `calendar-grid` - The role=grid - the weekday header row plus six week rows (42 cells, always full weeks)
+- PART `calendar-grid` - The role=grid, named by the month shown - the weekday header row plus six week rows (42 cells, always full weeks); with fixed_weeks: false the rows the month does not need are hidden
 - PART `calendar-weekdays` - The role=row of weekday column headers
-- PART `calendar-weekday` - One role=columnheader two-letter day label
-- PART `calendar-week` - One role=row of seven day cells
+- PART `calendar-weekday` - One role=columnheader day label, two letters or one (weekday_format:), named by the full day name
+- PART `calendar-week` - One role=row of seven day cells (hidden when fixed_weeks: false and the month does not reach it)
 - PART `calendar-day-cell` - The role=gridcell wrapper - aria-selected lives HERE (the ARIA grid contract; it is not valid on the button)
-- PART `calendar-day` - One day <button> - the selection vocabulary and the roving tab stop ride here | states: data-date (always - the day's ISO date (the controller's selection key)); data-selected (the day is the single-mode pick, or a start-only range pick (bare; a complete range wears the range-* trio instead)); data-range-start (the day starts a COMPLETE range); data-range-end (the day ends a COMPLETE range); data-range-middle (the day sits strictly inside a complete range); data-today (the day is today (aria-current=date rides along)); data-outside (the day belongs to a neighbouring month (leading/trailing fill))
+- PART `calendar-day` - One day <button>, named by its full date with the weekday - the selection vocabulary and the roving tab stop ride here | states: data-date (always - the day's ISO date (the controller's selection key)); data-selected (the day is the single-mode pick, or a start-only range pick (bare; a complete range wears the range-* trio instead)); data-range-start (the day starts a COMPLETE range); data-range-end (the day ends a COMPLETE range); data-range-middle (the day sits strictly inside a complete range); data-today (the day is today (aria-current=date rides along)); data-outside (the day belongs to a neighbouring month (leading/trailing fill); disabled as well under outside_days: :disabled)
 - PART `calendar-day-label` - The day-number span inside the button
-- WIRING root: `poetry--core--calendar` registers; values month, selected, mode (if range?), range_start (if range?), range_end (if range?), week_start, min, max, month_names
+- PART `calendar-selection` - Range mode only: the visually hidden description of the chosen range ('Selected range: Friday, June 5, 2026 to Thursday, June 18, 2026', empty until the range completes) the grid names with aria-describedby; the controller rewrites it as the range changes
+- WIRING root: `poetry--core--calendar` registers; values month, selected, mode (if range?), range_start (if range?), range_end (if range?), week_start, min, max, today (if today_given?), fixed_weeks (unless fixed_weeks), outside_days (if outside_days_disabled?), month_names, day_names, day_label_format, range_description (if range?)
 - WIRING day: `poetry--core--calendar` actions select on click; targets day
-- WIRING nav_previous: `poetry--core--calendar` actions previousMonth on click
-- WIRING nav_next: `poetry--core--calendar` actions nextMonth on click
+- WIRING nav_previous: `poetry--core--calendar` actions previousMonth on click; targets previousButton
+- WIRING nav_next: `poetry--core--calendar` actions nextMonth on click; targets nextButton
 - WIRING dropdown: `poetry--core--calendar` actions jump on change
-- WIRING grid: `poetry--core--calendar` actions keydown on keydown
+- WIRING grid: `poetry--core--calendar` actions keydown on keydown; targets grid
 - WIRING caption: `poetry--core--calendar` targets caption
 - WIRING start_input: `poetry--core--calendar` targets startInput
 - WIRING end_input: `poetry--core--calendar` targets endInput
 - WIRING hidden_input: `poetry--core--calendar` targets input
+- WIRING selection: `poetry--core--calendar` targets selection
 - RULE: name: makes it a form control (the chosen date posts as an ISO string in a hidden input; range mode posts name[start] + name[end]).
 - RULE: month:/selected:/today accept a Date or an ISO string; min:/max: bound the selectable range.
 - RULE: mode: :range selects a span - selected: takes a Date..Date Range, [start, end], or {start:, end:}; the second click completes, click-before-start swaps, re-click clears.
@@ -121,6 +127,9 @@ Class: Poetry::Ui::Calendar::Component - BEM block `poetry-ui-calendar`.
 - RULE: For a text-field + popover, use DatePicker (it composes this) - a bare Calendar is the always-visible grid.
 - RULE: caption_layout: :dropdown swaps the month label for month + year selects (jump navigation); the year list derives from min:/max: when both are set, else ten years around the initial month.
 - RULE: week_numbers: true adds the ISO week column (each row's Thursday decides the number).
+- RULE: fixed_weeks: false draws only the weeks the month needs (six, the default, keeps one height); weekday_format: :narrow draws one-letter weekday headers; outside_days: :disabled makes the neighbouring months' days unselectable; heading_level: renders the month caption as a heading.
+- RULE: Each day is named with its weekday (poetry.calendar.day_label, a strftime format) and the grid by the month shown; the arrows turn aria-disabled when min:/max: leaves nothing to reach that way.
+- RULE: Range mode describes the chosen range to assistive technology (poetry.calendar.selected_range, on the grid's aria-describedby); give a calendar in a loop a key: so its description's id stays stable.
 
 ## checkbox (`poetry_checkbox`)
 
@@ -186,7 +195,7 @@ Slots: trigger (Optional custom trigger content rendered BEFORE the value span (
 - PART `combobox-input-wrapper` - The input row - search icon + filter input above the list
 - PART `combobox-search-icon` - Decorative search glyph beside the input
 - PART `combobox-input` - The filter input (role=combobox) - the typing session and aria-activedescendant live here. Single: in the popup with its own accessible name; multiple: INLINE in the chips frame (the input-inside layout), where the field label reaches it | states: data-popup-open (multiple: the popup is open (bare while open, absent while closed - the input carries the flip; single's trigger owns it))
-- PART `combobox-list` - THE role=listbox - the aria-controls target of both combobox roles | states: data-empty (the filter pass left no visible item (engine-written; the empty part shows and the theme drops the list padding))
+- PART `combobox-list` - THE role=listbox - the aria-controls target of both combobox roles, named by the field's label as the combobox is (never by the value) | states: data-empty (the filter pass left no visible item (engine-written; the empty part shows and the theme drops the list padding))
 - PART `combobox-empty` - Zero-matches message (a disabled role=option, the one child a listbox may hold besides a group) - rendered hidden; the engine unhides it when the filter pass leaves no visible items
 - PART `combobox-group` - role=group labelled by its heading - hidden by the engine when every member item is filtered out
 - PART `combobox-label` - The group heading - styled, no ARIA role (the group points at it via aria-labelledby)
@@ -244,7 +253,7 @@ Class: Poetry::Ui::DateField::Component - BEM block `poetry-ui-date_field`.
 - `required:` (boolean) - default false - Marks the native input required.
 - `value:` () - Date, or an ISO yyyy-mm-dd string; nil renders empty.
 - PART `date-field` - Root - the controller and the enhanced/disabled surface ride here | states: data-enhanced (the controller connected and built segments (no JS = the native input, visible and styled)); data-disabled (disabled: is set); data-invalid (invalid: is set (the group wears the destructive ring))
-- PART `date-field-group` - The bordered segment row (cn-input chrome, focus-within ring) - hidden until enhancement, then the editing surface the controller fills with segments | states: data-disabled (disabled: is set (chrome dims, pointer events off)); data-invalid (invalid: is set (destructive border + ring))
+- PART `date-field-group` - The bordered segment row (cn-input chrome, focus-within ring) - hidden until enhancement, then the editing surface the controller fills with segments; a role=group named by the field's label | states: data-disabled (disabled: is set (chrome dims, pointer events off)); data-invalid (invalid: is set (destructive border + ring))
 - PART `date-field-input` - The native <input type=date> - THE form value in both modes; tabindex -1 + aria-hidden once segments exist
 - WIRING root: `poetry--core--date-field` registers; values locale (if), placeholder, labels, placeholders
 - WIRING group: `poetry--core--date-field` actions focusGap on click, settle on focusout; targets group
@@ -260,11 +269,15 @@ A date field that opens a calendar popover for selection.
 
 Class: Poetry::Ui::DatePicker::Component - BEM block `poetry-ui-date_picker`.
 - `caption_layout:` (symbol) - default "label" - Forwarded to the wrapped Calendar: :dropdown swaps the caption for month + year selects (the date-of-birth recipe - min:/max: bound the year list).
+- `fixed_weeks:` (boolean) - default true - Forwarded to the wrapped Calendar: six weeks in every month, or false for only the weeks the month needs (four to six).
+- `heading_level:` (symbol) - one of h2|h3|h4|h5|h6 - Forwarded to the wrapped Calendar: renders its month caption as this heading element (:h2 to :h6); unset, the caption is a plain div.
 - `label:` (string) - The trigger's accessible name (aria-label).
 - `mode:` (symbol) - default "single" - :single or :range (two-date selection; the trigger shows the joined pair).
 - `name:` (string) - required - The form field name - required; the chosen date posts as ISO.
+- `outside_days:` (symbol) - one of selectable|disabled, default "selectable" - Forwarded to the wrapped Calendar: :selectable keeps the neighbouring months' days live, :disabled draws them disabled.
 - `placeholder:` (string) - default "Pick a date" - Trigger text while nothing is chosen.
 - `variant:` (symbol) - default "button" - :button (the default trigger) or :input - a text field that accepts a typed date (parseable text re-selects the calendar) with a calendar icon-button opening the popover. Single mode only.
+- `weekday_format:` (symbol) - one of short|narrow, default "short" - Forwarded to the wrapped Calendar: :short (two-letter weekday labels) or :narrow (one letter); the headers keep the full day name for assistive technology either way.
 - PART `date-picker` - Root wrapper - the glue controller (formats the trigger label, closes on pick) around the composed Popover + Calendar
 - WIRING root: `poetry--core--date-picker` registers; values placeholder, mode (if range?); actions picked on poetry:calendar:change
 - WIRING label: `poetry--core--date-picker` targets label
@@ -272,6 +285,7 @@ Class: Poetry::Ui::DatePicker::Component - BEM block `poetry-ui-date_picker`.
 - RULE: name: is REQUIRED - the chosen date posts as an ISO string (the Calendar's hidden input).
 - RULE: value: preselects a date (a Date or ISO string) - the trigger shows it formatted, no JS needed.
 - RULE: min:/max: bound the selectable range; the label + placeholder are the trigger's text.
+- RULE: today:, heading_level:, fixed_weeks:, weekday_format: and outside_days: forward to the Calendar as they are (today: pins the marked day; without it the browser's local date is marked).
 - RULE: key:/id: forwards to the composed Popover - a keyed DatePicker renders cache-stable popover ids.
 - RULE: variant: :input renders a text field with a calendar button - typed parseable dates re-select the calendar; single mode only.
 - RULE: For an always-visible grid use Calendar directly - DatePicker is the field+popover form.
@@ -297,7 +311,7 @@ Class: Poetry::Ui::DateTimeField::Component - BEM block `poetry-ui-date_time_fie
 - `seconds:` (boolean) - default false - Adds the seconds segment; the wire format becomes YYYY-MM-DDTHH:MM:SS.
 - `value:` () - Date, or an ISO yyyy-mm-dd string; nil renders empty.
 - PART `date-time-field` - Root - the controller and the enhanced/disabled surface ride here (segments inside share the date-field-* vocabulary) | states: data-enhanced (the controller connected and built segments (no JS = the native input, visible and styled)); data-disabled (disabled: is set); data-invalid (invalid: is set (the group wears the destructive ring))
-- PART `date-time-field-group` - The bordered segment row - hidden until enhancement, then the editing surface (cn-input chrome, focus-within ring) | states: data-disabled (disabled: is set (chrome dims, pointer events off)); data-invalid (invalid: is set (destructive border + ring))
+- PART `date-time-field-group` - The bordered segment row - hidden until enhancement, then the editing surface (cn-input chrome, focus-within ring); a role=group named by the field's label | states: data-disabled (disabled: is set (chrome dims, pointer events off)); data-invalid (invalid: is set (destructive border + ring))
 - PART `date-time-field-input` - The native <input type=datetime-local> - THE form value in both modes; tabindex -1 + aria-hidden once segments exist
 - WIRING root: `poetry--core--date-field` registers; values locale (if), placeholder, labels, placeholders | `poetry--core--date-field` values seconds (if seconds), hour_cycle (if)
 - WIRING group: `poetry--core--date-field` actions focusGap on click, settle on focusout; targets group
@@ -528,14 +542,14 @@ Class: Poetry::Ui::NumberField::Component - BEM block `poetry-ui-number_field`.
 - `required:` (boolean) - default false - Requires a value - native validation rides the hidden input.
 - `small_step:` (float) - default 0.1 - The Alt-arrow step size (the fine adjustment).
 - `snap:` (boolean) - default false - Snaps stepped values to step multiples counted from min:.
-- `step:` (float) - default 1.0 - The arrow-key / stepper increment.
+- `step:` (float) - default 1.0 - The arrow-key / stepper increment, which native validation also holds a typed value to. :any takes any fraction and leaves the increment at 1.
 - `value:` () - Initial value - a number; nil renders empty (null semantics).
 - `wheel:` (boolean) - default false - Opt-in wheel stepping while the input is focused.
 - PART `number-field` - Root wrapper - the controller, disabled/invalid/filled state, and the two-input pair ride here | states: data-disabled (disabled: is set (steppers disable, the group chrome dims)); data-invalid (invalid: is set (the group wears the destructive ring via the control's aria-invalid)); data-filled (the value is non-null (the controller keeps it live))
 - PART `number-field-group` - The bordered field surface - wears InputGroup's chrome (cn-input-group), focus ring keyed on the control inside
 - PART `input-group-addon` - The two stepper cells - InputGroup's addon vocabulary, reused so the group paddings compose | states: data-align=inline-start|inline-end (always - inline-start holds the decrement, inline-end the increment)
 - PART `input-group-control` - The visible formatted <input type=text> - InputGroup's control slot (the themes' focus-ring hook); aria-roledescription "Number field", never a spinbutton
-- WIRING root: `poetry--core--number-field` registers; values min (if), max (if), step, large_step, small_step, snap (if snap), wheel (if wheel), format (if), locale (if)
+- WIRING root: `poetry--core--number-field` registers; values min (if), max (if), step, large_step, small_step, snap (if snap), wheel (if wheel), format (if), locale (if), stepper_labels
 - WIRING input: `poetry--core--number-field` actions keydown on keydown, input on input, blur on blur; targets input
 - WIRING hidden: `poetry--core--number-field` actions hiddenChanged on change; targets hidden
 - WIRING increment: `poetry--core--number-field` actions press on pointerdown, tap on click, leave on pointerleave; targets increment
@@ -545,6 +559,7 @@ Class: Poetry::Ui::NumberField::Component - BEM block `poetry-ui-number_field`.
 - RULE: Steppers are mouse/touch affordances (tabindex -1); keyboard users step with ArrowUp/Down (Shift = large_step, Alt = small_step) on the input itself.
 - RULE: Pair it with a Label/Field for the accessible name - the component ships none.
 - RULE: format: takes Intl.NumberFormatOptions as a Hash ({ style: "currency", currency: "USD" }); pick locale: to pin parsing separators.
+- RULE: The browser holds a typed value to step:, and the default step of 1 admits whole numbers only - a field that takes fractions needs a step that admits them (step: 0.01 for cents) or step: :any, which takes any fraction and leaves the arrows moving by 1.
 
 ## questionnaire (`poetry_questionnaire`)
 
@@ -599,8 +614,8 @@ A set of options where only one can be selected at a time.
 
 Class: Poetry::Ui::RadioGroup::Component - BEM block `poetry-ui-radio_group`.
 Slot REQUIRED: with_item (at least one radio item) - a call without it raises.
-- `disabled:` (boolean) - default false - Disables every item (root-level).
-- `invalid:` (boolean) - default false - aria-invalid on the items (the destructive ring) - set by Field/FormBuilder from model errors.
+- `disabled:` (boolean) - default false - Disables every item and marks the group itself aria-disabled.
+- `invalid:` (boolean) - default false - aria-invalid on the group and on every item (the destructive ring) - set by Field/FormBuilder from model errors.
 - `label:` (string) - The group accessible name -> aria-label (or wire aria-labelledby yourself) - REQUIRED: an unlabelled radiogroup fails the audit.
 - `loop:` (boolean) - default true - Arrow-key navigation wraps at the ends.
 - `name:` (string) - required - The shared form name for every hidden radio (FormBuilder derives object[method]).
@@ -635,7 +650,7 @@ A search input with clear and search affordances.
 
 Class: Poetry::Ui::SearchField::Component - BEM block `poetry-ui-search_field`.
 - `described_by:` (string) - aria-describedby on the input - Field hint/error wiring.
-- `disabled:` (boolean) - default false - Disables the input and hides the clear affordance.
+- `disabled:` (boolean) - default false - Disables the input; a clear button already showing stays, disabled.
 - `id:` (string) - The input's DOM id - what a Field label's for: must reference.
 - `invalid:` (boolean) - default false - aria-invalid on the input - set by Field/FormBuilder from model errors.
 - `label:` (string) - The accessible name (aria-label) for standalone use - or pair with a Label/Field instead.
@@ -662,9 +677,10 @@ A dropdown for choosing one option from a list.
 Class: Poetry::Ui::Select::Component - BEM block `poetry-ui-select`.
 Slot REQUIRED: with_item (at least one item) - a call without it raises.
 - `align:` (symbol) - one of start|center|end, default "start" - Popup alignment along the chosen side's edge.
-- `align_item_with_trigger:` (boolean) - default false - Opens the popup OVER the trigger with the selected item aligned on it (native-select feel); falls back to regular below-the-trigger positioning on touch, viewport-edge triggers, or squeezed heights.
+- `align_item_with_trigger:` (boolean) - default false - Opens the popup OVER the trigger with the selected item aligned on it (native-select feel), a server-rendered open: true included, and closes it where it sits; falls back to regular below-the-trigger positioning on touch, viewport-edge triggers, or squeezed heights.
 - `align_offset:` (integer) - default 0 - Pixel shift along the alignment axis.
 - `avoid_collisions:` (boolean) - default true - Flips/shifts the popup to keep it inside the viewport.
+- `content_class:` (string) - Extra classes merged onto the popup (select-content). The open popup moves out of the select to the body, so this is the hook a stylesheet scopes one select's popup look by; class: styles the root wrapper, trigger_class: the trigger.
 - `dir:` (symbol) - one of ltr|rtl - Text direction for the select and its popup.
 - `disabled:` (boolean) - default false - Disables the trigger and the hidden native <select>.
 - `id:` (string) - The trigger's DOM id - what a Field label's for: must point at; giving one also satisfies the accessible-name requirement.
@@ -687,7 +703,7 @@ Slots: trigger (Optional custom trigger content rendered BEFORE the value span (
 - PART `select-content` - The popper-positioned popup shell (scroll buttons + viewport) - open/closed and the resolved placement ride here | states: data-open (popup is open (the controller flips the pair at runtime)); data-closed (popup is closed or animating out (the server-rendered state)); data-side=top|right|bottom|left (the placement side - server-rendered from side:, rewritten to the resolved side by popper on open); data-align=start|center|end (the placement alignment - server-rendered from align:, rewritten by popper on open) | vars: --transform-origin (popper - the animation origin matching the resolved placement); --available-width (popper - viewport space available to the popup post-flip); --available-height (popper - viewport space available to the popup post-flip); --anchor-width (popper - the trigger's measured width); --anchor-height (popper - the trigger's measured height); --radix-select-trigger-width (the select controller measures the trigger on open - the viewport's min-width binding); --radix-select-trigger-height (the select controller measures the trigger on open - the viewport's MINIMUM-height binding (a hard height collapses the popup to the trigger; the list grows past it))
 - PART `select-scroll-up-button` - Hover-scroll affordance above the viewport - rendered always but hidden; the controller unhides it per scroll extremes (aria-hidden)
 - PART `select-scroll-down-button` - Hover-scroll affordance below the viewport (the same contract as the up button)
-- PART `select-viewport` - The role=listbox scroll container - the options' actual parent, labelled from the trigger
+- PART `select-viewport` - The role=listbox scroll container - the options' actual parent, named by the field's label as the trigger is (never by the value)
 - PART `select-group` - role=group wrapper labelled by its select-label heading
 - PART `select-label` - The group heading - styled, no ARIA role (the group points at it via aria-labelledby)
 - PART `select-item` - One role=option div - selection, disablement, and the committable value ride here | states: data-value (always - the option's committable value (the native <option> twin)); data-selected (the option is committed (bare; absent while unselected - the controller twin-writes it with aria-selected)); data-disabled (disabled: is set (aria-disabled rides along))
@@ -712,7 +728,8 @@ Slots: trigger (Optional custom trigger content rendered BEFORE the value span (
 - RULE: Do not put interactive elements inside options (an option IS the interactive unit).
 - RULE: Long/filterable/async lists or multi-select -> Combobox, not a 50-option Select; 2-4 options -> RadioGroup.
 - RULE: The hidden native select is plumbing - never target it with styles, labels, or Capybara selectors (drive the combobox like a user).
-- RULE: Positioning is popper-only: poetry Select drops below the trigger (the item-aligned overlay mode is not ported - a documented parity delta).
+- RULE: The popup drops below the trigger by default. align_item_with_trigger: true opens it OVER the trigger with the selected option on the trigger's text, as a native select does (open: true too), and its exit plays where it sits; it falls back to below the trigger on touch, near the viewport's edges, or when squeezed.
+- RULE: Style the popup through content_class: - the open popup moves out of the select to the body, so CSS scoped to the select's wrapper or its form never reaches it. class: styles the wrapper, trigger_class: the trigger.
 
 ## sensitive_input (`poetry_sensitive_input`)
 
@@ -754,6 +771,7 @@ An input for selecting a value or range along a track.
 Class: Poetry::Ui::Slider::Component - BEM block `poetry-ui-slider`.
 - `described_by:` (string) - Field hint/error wiring -> aria-describedby on EACH thumb.
 - `disabled:` (boolean) - default false - Renders the control inert; the hidden inputs still submit the server value.
+- `invalid:` (boolean) - default false - aria-invalid on every thumb, the element with the slider role - set by form.slider from the attribute's errors. The Field around it shows the error.
 - `inverted:` (boolean) - default false - Flips the value direction along the axis; composes with RTL (both = ltr math).
 - `label:` () - Per-thumb accessible names -> aria-label; range REQUIRES two. Alternatively labelled_by (external wiring). Enforced.
 - `labelled_by:` (string) - aria-labelledby for the thumb(s) - the Field-wrapped single slider derives its name from the field label this way.
@@ -762,23 +780,27 @@ Class: Poetry::Ui::Slider::Component - BEM block `poetry-ui-slider`.
 - `min_steps_between_thumbs:` (integer) - default 0 - Range-mode minimum gap in STEPS: high - low >= n*step; thumbs can never cross.
 - `name:` (string) - required - Form name; single thumb -> name; range -> name + "[]" per input (the Rails array-param convention).
 - `orientation:` (symbol) - one of horizontal|vertical, default "horizontal" - The track axis.
+- `show_value:` (boolean) - default false - Renders the value in an <output> for the thumbs (slider-value), worded as the thumbs say it and a range as low–high, rewritten on every move. It sits above the track's end, on a Field label's row, and takes no space of its own; aria-live is off, since each thumb speaks its own value.
 - `step:` (float) - default 1.0 - Snap increment; decimal steps supported (precision-aware rounding lives in the controller's math core).
+- `thumb_alignment:` (symbol) - one of center|edge, default "center" - Where a thumb sits against its value: :center seats the thumb's centre on it, so at either end the thumb overhangs the track by half its size; :edge keeps the thumb inside the track (its centre travels from half a thumb in at one end to half a thumb in at the other, and the pointer is read the same way).
 - `value:` () - Single-thumb value. ArgumentError if given with values:.
-- `value_text:` () - aria-valuetext formatter: a proc (v -> "$200") or an i18n key with %{value}; optional - falls back to the bare number.
+- `value_text:` () - aria-valuetext formatter: a format string with %{value} for the number ("$%{value}"), an i18n key whose translation holds %{value}, or a proc (v -> "$200"); optional - falls back to the bare number. The controller rewrites the text as a thumb moves from the format string or the translation; a proc cannot travel to the browser, so a thumb it worded says its bare number once it moves.
 - `values:` () - Range mode: [low, high] -> two thumbs, sorted. ArgumentError if given with value:, unsorted, or length != 2.
 - PART `slider` - Root - the controller, the geometry vars, and pointer capture ride here | states: data-orientation=horizontal|vertical (always - the axis); data-disabled (disabled: is set (the control is inert; the hidden inputs still submit)); data-dragging (a pointer drag is in flight (the controller sets it for the gesture; never rendered server-side)) | vars: --slider-start (the filled range's start edge as a percentage - server-rendered (no first-paint jump), rewritten by the controller on every move); --slider-end (the filled range's end edge as a percentage (the single-thumb value rides here))
 - PART `slider-track` - The full-length rail the range paints over | states: data-orientation=horizontal|vertical (always - mirrors the root)
 - PART `slider-range` - The filled span between --slider-start and --slider-end | states: data-orientation=horizontal|vertical (always - mirrors the root)
 - PART `slider-anchor` - Absolutely positioned thumb wrapper (one per thumb, with its hidden input alongside) seated on the geometry vars | states: data-orientation=horizontal|vertical (always - mirrors the root)
-- PART `slider-thumb` - The role=slider handle - its own Tab stop, carrying the aria-value* surface (bounds neighbor-clamped in range mode) | states: data-orientation=horizontal|vertical (always - mirrors the root); data-disabled (disabled: is set (tabindex drops to -1)); data-dragging (this thumb is the one being dragged (the controller pairs it with the root's))
-- WIRING root: `poetry--core--slider` registers; values min, max, step, value, min_steps_between_thumbs, orientation, inverted; actions pointerdown on pointerdown
+- PART `slider-thumb` - The role=slider handle - its own Tab stop, carrying the aria-value* surface (bounds neighbor-clamped in range mode) | states: data-orientation=horizontal|vertical (always - mirrors the root); data-disabled (disabled: is set (tabindex drops to -1, and aria-disabled says so to assistive technology)); data-dragging (this thumb is the one being dragged (the controller pairs it with the root's))
+- PART `slider-value` - The value readout (show_value: only) - an <output> for the thumbs, aria-live off, above the track's end and taking no space of its own; the controller rewrites it on every move | states: data-orientation=horizontal|vertical (always - mirrors the root)
+- WIRING root: `poetry--core--slider` registers; values min, max, step, value, min_steps_between_thumbs, orientation, inverted, thumb_alignment (if edge_aligned?), value_text (if value_text_format); actions pointerdown on pointerdown
+- WIRING value: `poetry--core--slider` targets output
 - WIRING track: `poetry--core--slider` targets track
 - WIRING range: `poetry--core--slider` targets range
 - WIRING thumb: `poetry--core--slider` actions keydown on keydown; targets thumb
 - WIRING input: `poetry--core--slider` targets input
 - RULE: Use poetry_slider / form.slider - never hand-roll a draggable div.
 - RULE: Every thumb MUST have a distinct accessible name (label: - array of two for ranges). ArgumentError otherwise.
-- RULE: Give value_text: whenever the number alone is meaningless ('$200', '80%') - SR users hear aria-valuetext.
+- RULE: Give value_text: whenever the number alone is meaningless ('$200', '80%') - SR users hear aria-valuetext. A format string ("$%{value}") or an i18n key follows the thumb as it moves; a proc words only the server's render.
 - RULE: Range mode: values must be sorted [low, high]; use min_steps_between_thumbs to keep a meaningful gap.
 - RULE: Do not use Slider for precise known-number entry (use Input type=number) or in no-JS-required forms (native input type=range).
 - RULE: Debounce on poetry:slider:commit, never on :change (change fires every drag frame).
@@ -846,7 +868,7 @@ Class: Poetry::Ui::TimeField::Component - BEM block `poetry-ui-time_field`.
 - `seconds:` (boolean) - default false - Adds the seconds segment; the wire format becomes HH:MM:SS.
 - `value:` () - Date, or an ISO yyyy-mm-dd string; nil renders empty.
 - PART `time-field` - Root - the controller and the enhanced/disabled surface ride here (segments inside share the date-field-* vocabulary) | states: data-enhanced (the controller connected and built segments (no JS = the native input, visible and styled)); data-disabled (disabled: is set); data-invalid (invalid: is set (the group wears the destructive ring))
-- PART `time-field-group` - The bordered segment row - hidden until enhancement, then the editing surface (cn-input chrome, focus-within ring) | states: data-disabled (disabled: is set (chrome dims, pointer events off)); data-invalid (invalid: is set (destructive border + ring))
+- PART `time-field-group` - The bordered segment row - hidden until enhancement, then the editing surface (cn-input chrome, focus-within ring); a role=group named by the field's label | states: data-disabled (disabled: is set (chrome dims, pointer events off)); data-invalid (invalid: is set (destructive border + ring))
 - PART `time-field-input` - The native <input type=time> - THE form value in both modes; tabindex -1 + aria-hidden once segments exist
 - WIRING root: `poetry--core--date-field` registers; values locale (if), placeholder, labels, placeholders | `poetry--core--date-field` values seconds (if seconds), hour_cycle (if)
 - WIRING group: `poetry--core--date-field` actions focusGap on click, settle on focusout; targets group
@@ -882,17 +904,18 @@ Class: Poetry::Ui::ToggleGroup::Component - BEM block `poetry-ui-toggle_group`.
 Slot REQUIRED: with_item (at least one item) - a call without it raises.
 - `size:` (symbol) - one of default|sm|lg, default "default", required - The shared Toggle size axis, cascaded from the root to every item (root wins).
 - `variant:` (symbol) - one of default|outline, default "default", required - The shared Toggle variant axis, cascaded from the root to every item (root wins).
-- `disabled:` (boolean) - default false - Disables every item in the group.
+- `disabled:` (boolean) - default false - Disables every item in the group and marks the group itself aria-disabled.
 - `label:` (string) - The group's accessible name (aria-label) - a nameless radiogroup/toolbar logs a lint warning.
 - `orientation:` (symbol) - one of horizontal|vertical, default "horizontal" - The roving axis; :vertical stacks the items and flips the arrow keys.
+- `roving:` (boolean) - default true - false drops the group's own arrow keys and single Tab stop: its items keep their natural tab order, or an enclosing toolbar's roving focus takes them in (Toolbar's with_toggle_group sets it). A :multiple group then renders role=group, since role=toolbar promises the arrow keys.
 - `spacing:` (integer) - default 2 - 0 = the classic segmented control (joined corners, collapsed outline borders); >0 = free-standing items separated by that gap step.
 - `type:` (symbol) - default "single" - :single keeps at most one item pressed; :multiple toggles items independently.
 - `value:` (string) - single: the pressed item's value. ArgumentError with :multiple.
 - `values:` (list) - default "dynamic" - multiple: the pressed items' values. ArgumentError with :single.
 Slots: items (Declares one item: value: (unique - duplicates raise), label: (required when icon-only), disabled:; the block is the content. Pressed state comes from value:/values:.; many; with_item yields NOTHING to the block - no |param|, write content directly).
-- PART `toggle-group` - The role=radiogroup (single) / role=toolbar (multiple) root - the value-set machine and roving focus ride here; the axes cascade to items | states: data-variant=default|outline (the shared Toggle variant (root wins)); data-size=default|sm|lg (the shared Toggle size (root wins)); data-spacing (the gap step - 0 is the segmented chain (joined corners), >0 free-standing); data-orientation=horizontal|vertical (the roving axis); data-disabled (the whole group is disabled (disables every item)) | vars: --gap (the item gap, set inline from spacing: - the root's gap utility consumes it)
+- PART `toggle-group` - The role=radiogroup (single) / role=toolbar (multiple; role=group with roving: false) root - the value-set machine and roving focus ride here; the axes cascade to items | states: data-variant=default|outline (the shared Toggle variant (root wins)); data-size=default|sm|lg (the shared Toggle size (root wins)); data-spacing (the gap step - 0 is the segmented chain (joined corners), >0 free-standing); data-orientation=horizontal|vertical (the roving axis); data-disabled (the whole group is disabled (disables every item)) | vars: --gap (the item gap, set inline from spacing: - the root's gap utility consumes it)
 - PART `toggle-group-item` - One dumb <button> under the group machine - Toggle-styled, no per-item controller | states: data-pressed (pressed (bare presence boolean - absent when off; the controller rederives the type-correct aria attribute from it)); data-disabled (the item (or the whole group) is disabled - the roving-focus collection filter); data-value (the item's key in the value set (always present, unique)); data-variant=default|outline (cascaded from the root); data-size=default|sm|lg (cascaded from the root); data-spacing (cascaded from the root - keys the segmented corner/border chain)
-- WIRING root: `poetry--core--toggle-group` registers; values type | `poetry--core--roving-focus` registers; values orientation, loop; actions keydown on keydown
+- WIRING root: `poetry--core--toggle-group` registers; values type | `poetry--core--roving-focus` (if roving) registers; values orientation, loop; actions keydown on keydown
 - WIRING item: `poetry--core--toggle-group` actions toggle on click
 - BEHAVIOR roving_focus (on root) - Arrow, Home and End keys move focus across the group's items.
 - RULE: Use poetry_toggle_group - never hand-assemble Toggles with your own exclusivity logic.
@@ -902,6 +925,7 @@ Slots: items (Declares one item: value: (unique - duplicates raise), label: (req
 - RULE: Exclusive view/mode switching that shows PANELS is Tabs (aria-selected + tabpanels), not a single ToggleGroup.
 - RULE: Never mix vocabularies: single items carry aria-checked, multiple carry aria-pressed - the controller enforces it; agents patching DOM must too.
 - RULE: single deselects to empty by re-press - if your UI needs always-one-selected, handle the empty change in the host.
+- RULE: Inside a Toolbar use toolbar.with_toggle_group, never a ToggleGroup in the toolbar's block: its items join the toolbar's one Tab stop and arrow order and it takes the toolbar's orientation (roving: false, set by the slot).
 
 ## Form builder (model-bound forms)
 
@@ -910,7 +934,7 @@ Inside `form_with(model:, builder:)` forms the builder derives label, hint, erro
 - RULE: Model-bound forms use form_with(model:, builder: Poetry::Ui::FormBuilder) - inside them, ALWAYS the builder methods, never bare components (the builder derives label/value/error/required/aria from the object).
 - RULE: f.input(:attribute) is the default call - the type is inferred (attachment -> file, AR enum -> select, column type, name heuristics); as: overrides it.
 - RULE: f.association(:company) reflects the association - belongs_to renders a Combobox on the foreign key, has_many the select-all checkbox group on singular_ids.
-- RULE: Validations become attributes: presence -> aria-required (NEVER native required), length -> maxlength/minlength, numericality -> min/max/step; f.input(required: true/false) overrides the presence inference (aria only).
+- RULE: Validations become attributes: presence -> aria-required (NEVER native required), length -> maxlength/minlength, numericality -> min/max/step; f.input(required: true/false) overrides the presence inference (aria only). A decimal or float column's number field takes any fraction (step: :any) unless its validator allows integers only.
 - RULE: Labels resolve from Rails' helpers.label.* i18n, then poetry_form.labels/simple_form.labels, then human_attribute_name (a model-less form humanizes the method); hints and placeholders from helpers.placeholder.*, then poetry_form.*/simple_form.*. Pass label:/hint:/placeholder: to override on any builder method, label: false to drop the visible label, aria_label: for an accessible name alone.
 - RULE: Model-less forms work: form_with(url:, scope:) renders every builder method with labels from the scope's i18n or the method name and empty values; false and 0 survive as values on a model (a tristate select shows No).
 - RULE: Every builder field renders a Field, so wiring tests assert on its parts: the label is data-slot=field-label, the hint data-slot=field-description, the error data-slot=field-error, with the control inside (never a bare hint or description slot).
@@ -924,7 +948,7 @@ Methods:
 - `field` - Field-wrapped Input/Textarea (as: :textarea; orientation:/hint_position: pass through)
 - `check_box / switch` - toggles in the horizontal Field (Rails check_box arity; switch = role=switch)
 - `radio_group` - collection_radio_buttons-equivalent on RadioGroup
-- `checkbox_group` - collection_check_boxes-equivalent on the select-all group (ONE clearing hidden; value_method:/label_method:/checked:)
+- `checkbox_group` - collection_check_boxes-equivalent on the select-all group (ONE clearing hidden; value_method:/label_method:/checked:; errors mark every box aria-invalid)
 - `poetry_select / poetry_combobox` - the rich pickers (Rails choice shapes; combobox multiple: chips)
 - `native_select` - the styled native <select> (zero JS)
 - `slider / otp_field / number_field / date_field / time_field / file_input` - dedicated Field-wrapped controls (file_input: multipart form, block = the preview seat)

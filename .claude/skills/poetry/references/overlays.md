@@ -14,6 +14,7 @@ Slot REQUIRED: with_action (the confirming choice) - a call without it raises.
 Slot REQUIRED: with_cancel (the safe way out) - a call without it raises.
 - `size:` (symbol) - one of default|sm, default "default", required - The panel size; :sm compacts the layout and switches the footer to a two-column grid.
 - `content_class:` (string) - Extra classes merged onto the panel element.
+- `open:` (boolean) - default false - Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a confirmation the server decides to ask, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does. It reaches the controller as its serverOpen value: the server's word, not the dialog's state, which is the open attribute on the <dialog>.
 Slots: trigger (The button that opens the dialog; keywords are forwarded as Button props.; takes poetry_button props, not a block; with_trigger yields NOTHING to the block - no |param|, write content directly), title (The heading - the dialog's accessible name (required).), description (The explanation read alongside the title by assistive tech (required).), media (Optional icon/illustration well above the title.), action (The confirming choice (required) - a Button; pass variant: :destructive for deletes. Activating it also closes the dialog (a caller-supplied data-action opts out). submit: names the form it submits (type=submit plus the form attribute).; takes poetry_button props, not a block; with_action yields NOTHING to the block - no |param|, write content directly), cancel (The safe way out (required) - an outline Button that takes initial focus and closes the dialog on activation.; takes poetry_button props, not a block; with_cancel yields NOTHING to the block - no |param|, write content directly).
 - PART `alert-dialog` - Root wrapper around the trigger and the <dialog> element
 - PART `alert-dialog-content` - The role=alertdialog <dialog> panel - sizing, animation, and the open state ride here | states: data-open (panel is open (the shared dialog controller flips the pair at runtime)); data-closed (panel is closed (the server-rendered state)); data-size=default|sm (always - the resolved size)
@@ -23,7 +24,7 @@ Slots: trigger (The button that opens the dialog; keywords are forwarded as Butt
 - PART `alert-dialog-description` - The explanation, wired to aria-describedby (required slot)
 - PART `alert-dialog-footer` - The choice row - cancel then action
 In blocks: `destructive-panel` - for a screen, start from the block (MCP compose/describe_block, or `bin/rails g poetry:block`), not from scratch.
-- WIRING root: `poetry--core--dialog` registers; values dismissible
+- WIRING root: `poetry--core--dialog` registers; values dismissible, server_open (if open)
 - WIRING content: `poetry--core--dialog` actions close on cancel, backdropClose on click; targets dialog
 - WIRING trigger: `poetry--core--dialog` actions open
 - WIRING close: `poetry--core--dialog` actions close
@@ -31,6 +32,7 @@ In blocks: `destructive-panel` - for a screen, start from the block (MCP compose
 - RULE: Destructive confirmations use AlertDialog with with_action(variant: :destructive) - never a bare Dialog, never data-turbo-confirm.
 - RULE: with_title AND with_description are REQUIRED (both raise).
 - RULE: The action must be an explicit user activation - agents NEVER auto-submit the action.
+- RULE: open: true is for a confirmation the SERVER decides to ask (the address means it, or it arrives in a Turbo Frame or Stream) - never a way round the trigger for something a click opens.
 - RULE: with_action(submit: "form-id") makes the action that form's submit button (type=submit plus the form attribute - no form nests inside the dialog); the activation stays the user's.
 - RULE: No extra form fields inside an AlertDialog - if input is needed, use a Dialog.
 - RULE: Cancel keeps variant: :outline; do not make cancel visually primary.
@@ -47,12 +49,14 @@ REQUIRED - one of id: / aria-label: / aria-labelledby: / aria: (the input's acce
 - `list_label:` (string) - default "dynamic" - The listbox's accessible name.
 - `loop:` (boolean) - default false - Wraps arrow-key highlight movement past either end of the list.
 - `placeholder:` (string) - The filter input's placeholder text.
+- `show_clear:` (boolean) - default false - Adds a clear button to the input row: it shows once text is typed, empties the input and puts focus back in it.
 - `value:` (string) - Seats the initial highlight on the item with this value.
 Slots: empty (Custom zero-results content (defaults to t('poetry.command.empty')).), loading (Custom pending content (a spinner); the HOST toggles visibility (Turbo frame events) - Command renders the part, never sets it.), items (The item UNION: item | group (heading + items) | separator - one ordered collection (interleaving preserved; items and groups are part COMPONENTS so id assignment follows render/DOM order).; many; types item|group|separator - one with_<type> setter each, options as keywords).
 - PART `command` - Root of the palette - the input row over the listbox, carrying the engine controller
 - PART `command-input-wrapper` - The input row - search icon + filter input above the list
 - PART `command-search-icon` - Decorative search glyph beside the input
 - PART `command-input` - The role=combobox filter input - real focus stays pinned here for the whole session; the highlight rides aria-activedescendant
+- PART `command-clear` - The show_clear: button after the input - hidden while the input is empty, never a tab stop (select-all and delete is the keyboard path)
 - PART `command-list` - The role=listbox holding empty/loading/items - the input's aria-controls target | states: data-empty (the filter pass left no visible item (controller-written; the empty part shows at the same moment))
 - PART `command-empty` - Zero-matches message (a disabled role=option, the one child a listbox may hold besides a group) - rendered hidden; the controller unhides it when the filter pass leaves no visible items
 - PART `command-loading` - Pending affordance (a disabled role=option, as the empty message is) - rendered hidden; the HOST toggles it (Turbo frame events), Command never does
@@ -65,6 +69,7 @@ Slots: empty (Custom zero-results content (defaults to t('poetry.command.empty')
 - PART `command-status` - The sr-only polite result-count live region - the controller writes the debounced count from the localized templates | states: data-zero (always - the localized zero-results template); data-one (always - the localized one-result template); data-other (always - the localized many-results template (a literal count placeholder the controller interpolates))
 - WIRING root: `poetry--core--command` registers; values filter, loop
 - WIRING input: `poetry--core--command` actions filterInput on input, keydown on keydown
+- WIRING clear: `poetry--core--command` actions holdFocus on pointerdown, clear on click
 - WIRING item: `poetry--core--command` actions activate on click, pointerHighlight on pointermove
 - RULE: Use poetry_command - never hand-roll a filterable listbox with an input + a list and ad-hoc JS.
 - RULE: Command items DO things; they carry no form value. Picking a value for a form is Combobox (which wraps this) - never bind a hidden input to a bare Command.
@@ -88,6 +93,7 @@ Class: Poetry::Ui::Command::DialogComponent - BEM block `poetry-ui-command-dialo
 - `list_label:` (string) - Passed through: the listbox's accessible name.
 - `loop:` (boolean) - default false - Passed through: wraps arrow-key highlight movement at the ends.
 - `placeholder:` (string) - Passed through: the filter input's placeholder text.
+- `show_clear:` (boolean) - default false - Passed through: a clear button in the input row, shown once text is typed.
 - `show_close_button:` (boolean) - default "dynamic" - The close X, seated in the input row. Off by default while backdrop clicks close the palette (Esc, the backdrop, or picking an item all close it); on when dismissible: false so a pointer has a way out. Pass true to always show it.
 - `title:` (string) - default "dynamic" - The dialog's sr-only accessible name (localized default) - override rather than remove.
 - `value:` (string) - Passed through: seats the initial highlight on this item value.
@@ -166,15 +172,16 @@ Class: Poetry::Ui::Dialog::Component - BEM block `poetry-ui-dialog`.
 Slot REQUIRED: with_title (the accessible name) - a call without it raises.
 - `content_class:` (string) - Extra classes merged onto the <dialog> panel (e.g. "max-h-[50vh]" caps a top/bottom sheet).
 - `dismissible:` (boolean) - default true - Backdrop clicks close the dialog; false keeps confirmations from being dismissed accidentally (Esc still closes).
+- `open:` (boolean) - default false - Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a dialog the server decides is open, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does. It reaches the controller as its serverOpen value: the server's word, not the dialog's state, which is the open attribute on the <dialog>.
 - `show_close_button:` (boolean) - default true - Renders the corner X; false forces a deliberate footer choice (footer actions and Esc remain). Sheet inherits this.
 Slots: trigger (The trigger is a poetry Button wired to open the dialog - agents pass Button props: with_trigger(variant: :outline) { "Open" }.; takes poetry_button props, not a block; with_trigger yields NOTHING to the block - no |param|, write content directly), title (The heading - the dialog's accessible name; required.), description (Muted copy under the title, wired to aria-describedby.), footer (The action row at the bottom of the panel.).
 - PART `dialog` - Root wrapper around the trigger and the <dialog> element
-- PART `dialog-content` - The <dialog> panel - positioning, animation, and the open state ride here | states: data-open (panel is open (the controller flips the pair at runtime)); data-closed (panel is closed or animating out (the server-rendered state))
+- PART `dialog-content` - The <dialog> panel - positioning, animation, and the open state ride here | states: data-open (panel is open (the controller flips the pair at runtime)); data-closed (panel is closed or animating out (the server-rendered state, under open: true as well - the controller opens it when it connects))
 - PART `dialog-header` - Title block at the top of the panel
 - PART `dialog-title` - The heading - the dialog's accessible name (required slot)
 - PART `dialog-description` - Muted copy under the title, wired to aria-describedby
 - PART `dialog-footer` - Action row at the bottom of the panel
-- WIRING root: `poetry--core--dialog` registers; values dismissible
+- WIRING root: `poetry--core--dialog` registers; values dismissible, server_open (if open)
 - WIRING content: `poetry--core--dialog` actions close on cancel, backdropClose on click; targets dialog
 - WIRING trigger: `poetry--core--dialog` actions open
 - WIRING close: `poetry--core--dialog` actions close
@@ -182,6 +189,7 @@ Slots: trigger (The trigger is a poetry Button wired to open the dialog - agents
 - tool close (mutating) - Close the dialog. [opt in with webmcp: "name" on the call; dispatches poetry--core--dialog#close]
 - RULE: with_trigger(compose: true) { |wiring| ... } composes YOUR control as the trigger: the block is yielded the trigger wiring (the Stimulus behavior the overlay needs; poppers add id/aria and their trigger slot, modals hand only the open action) - splat it onto a wiring-free control (poetry_sidebar_menu_button, a plain tag); without compose: the classic composed Button renders.
 - RULE: Open dialogs with with_trigger(...) - never a hand-wired button.
+- RULE: open: true is for a dialog the SERVER decides is open (the address means it, or it arrives in a Turbo Frame or Stream) - never a way round the trigger for something a click opens.
 - RULE: with_title is REQUIRED (the accessible name); with_description when the purpose needs explaining.
 - RULE: Confirmations that must not be lost use dismissible: false (backdrop clicks stop closing).
 - RULE: show_close_button: false removes the corner X - keep a footer action (Esc still closes).
@@ -197,30 +205,34 @@ Slot REQUIRED: with_title (the accessible name) - a call without it raises.
 - `content_class:` (string) - Extra classes merged onto the <dialog> panel (e.g. "max-h-[50vh]" caps a top/bottom sheet).
 - `dismissible:` (boolean) - default true - Backdrop clicks close the dialog; false keeps confirmations from being dismissed accidentally (Esc still closes).
 - `modal:` (boolean) - default true - Non-modal (false) opens with show() - no top layer, no scrim, no focus trap, no scroll lock; the page behind stays interactive. Esc (while focus is inside), the swipe, and any wired close button still exit; there is no backdrop to click, so pointer dismissal is off by nature.
-- `show_swipe_handle:` (boolean) - default false - Renders the grab pill so the swipe gesture is discoverable - direction: :down only; an edge panel raises.
-- `snap_points:` () - Preset resting heights for a bottom sheet, ascending: fractions of the full height (0..1] or CSS px/rem lengths (["31rem", 1]). The popup runs full-height and opens at the first point; drags move between points, below the first dismisses. direction: :down only.
+- `open:` (boolean) - default false - Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a dialog the server decides is open, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does. It reaches the controller as its serverOpen value: the server's word, not the dialog's state, which is the open attribute on the <dialog>.
+- `show_swipe_handle:` (boolean) - default false - Renders the grab pill so the swipe gesture is discoverable - direction: :down only; an edge panel raises. A sheet with snap_points: has its handle either way.
+- `snap_points:` () - Preset resting heights for a bottom sheet, ascending: fractions of the full height (0..1] or CSS px/rem lengths (["31rem", 1]). The popup runs full-height and opens at the first point; drags move between points, below the first dismisses, and the handle, a button here, steps between them on a press or a key. direction: :down only.
 Slots: trigger (The trigger is a poetry Button wired to open the dialog - agents pass Button props: with_trigger(variant: :outline) { "Open" }.; takes poetry_button props, not a block; with_trigger yields NOTHING to the block - no |param|, write content directly), title (The heading - the dialog's accessible name; required.), description (Muted copy under the title, wired to aria-describedby.), footer (The action row at the bottom of the panel.).
 - PART `drawer` - Root wrapper around the trigger and the <dialog> element
-- PART `drawer-content` - The <dialog> popup - the edge chrome, presence animation, and the swipe contract all ride here (::backdrop inherits the swipe vars, so the overlay fade rides along) | states: data-open (popup is open (the controller flips the pair at runtime)); data-closed (popup is closed or animating out (the server-rendered state)); data-swipe-direction=down|up|left|right (always - the dismiss direction); data-swiping (a pointer drag is tracking (transitions go duration-0 - the drawer follows the finger)); data-snap-points (snap_points: present - the popup runs full-height and --drawer-snap-point-offset rests it at the current point); data-starting-style (the enter transition's first frame (the presence helper's two-frame trick)); data-ending-style (held through the exit transition before the native close()) | vars: --drawer-swipe-movement-x (px dragged toward a left/right dismissal (controller-written during swipes)); --drawer-swipe-movement-y (px dragged toward an up/down dismissal (controller-written during swipes)); --drawer-swipe-progress (0..1 fraction of the dismiss travel (the backdrop fade rides it)); --drawer-swipe-strength (remaining-travel factor set on release - scales the exit duration so a mostly-swiped drawer closes fast)
-- PART `drawer-swipe-handle` - The grab pill (show_swipe_handle: true, aria-hidden) - a drag may always start on it
+- PART `drawer-content` - The <dialog> popup - the edge chrome, presence animation, and the swipe contract all ride here (::backdrop inherits the swipe vars, so the overlay fade rides along) | states: data-open (popup is open (the controller flips the pair at runtime)); data-closed (popup is closed or animating out (the server-rendered state)); data-swipe-direction=down|up|left|right (always - the dismiss direction); data-swiping (a pointer drag is tracking (transitions go duration-0 - the drawer follows the finger)); data-snap-points (snap_points: present - the popup runs full-height and --drawer-snap-point-offset rests it at the current point); data-snap-index (the snap point an open sheet rests at, counted from 0 (the controller writes it)); data-starting-style (the enter transition's first frame (the presence helper's two-frame trick)); data-ending-style (held through the exit transition before the native close()) | vars: --drawer-swipe-movement-x (px dragged toward a left/right dismissal (controller-written during swipes)); --drawer-swipe-movement-y (px dragged toward an up/down dismissal (controller-written during swipes)); --drawer-swipe-progress (0..1 fraction of the dismiss travel (the backdrop fade rides it)); --drawer-swipe-strength (remaining-travel factor set on release - scales the exit duration so a mostly-swiped drawer closes fast)
+- PART `drawer-swipe-handle` - The grab pill - a drag may always start on it. With show_swipe_handle: true it is decoration (aria-hidden); on a sheet with snap_points: it is a named button that steps the sheet to its next height on a press, Enter or Space, and by the arrows, Home and End
 - PART `drawer-header` - Title block at the top of the popup
 - PART `drawer-title` - The heading - the drawer's accessible name (required slot)
 - PART `drawer-description` - Muted copy under the title, wired to aria-describedby
 - PART `drawer-body` - The scrollable content region between header and footer
 - PART `drawer-footer` - Action row pinned to the bottom of the popup
-- WIRING root: `poetry--core--drawer` registers; values dismissible, direction, modal, snap_points (if)
-- WIRING content: `poetry--core--drawer` actions close on cancel, backdropClose on click, escapeClose on keydown (unless modal), swipeStart on pointerdown, swipeMove on pointermove, swipeEnd on pointerup, swipeCancel on pointercancel; targets dialog
+- WIRING root: `poetry--core--drawer` registers; values dismissible, server_open (if open), direction, modal, snap_points (if), snap_announcement (if)
+- WIRING content: `poetry--core--drawer` actions close on cancel, backdropClose on click, escapeClose on keydown (unless modal), swipeStart on pointerdown, swipeMove on pointermove, swipeEnd on pointerup, swipeCancel on pointercancel, revealFocused on focusin (if); targets dialog
 - WIRING trigger: `poetry--core--drawer` actions open
 - WIRING close: 
+- WIRING handle: `poetry--core--drawer` actions stepSnap on click, snapKeydown on keydown
 - tool open (mutating) - Open the drawer. [opt in with webmcp: "name" on the call; dispatches poetry--core--drawer#open]
 - tool close (mutating) - Close the drawer. [opt in with webmcp: "name" on the call; dispatches poetry--core--drawer#close]
 - RULE: Open drawers with with_trigger(...) - never a hand-wired button.
+- RULE: open: true is for a drawer the SERVER decides is open (the address means it, or it arrives in a Turbo Frame or Stream) - never a way round the trigger for something a click opens.
 - RULE: with_title is REQUIRED (the accessible name) - the inherited Dialog rule.
 - RULE: direction: is the DISMISS direction: :down is the mobile bottom sheet (the default); left/right make an edge panel - prefer Sheet on desktop.
 - RULE: show_swipe_handle: true renders the grab pill on a bottom sheet (direction: :down) so the gesture is discoverable; an edge panel has no handle and raises.
 - RULE: Esc and the backdrop still dismiss (the platform trap) - the swipe is an addition, never the only way out.
 - RULE: modal: false keeps the page interactive (no scrim, no focus trap) - pair a wired footer close; Esc while focus is inside still exits.
 - RULE: snap_points: ["31rem", 1] snaps a bottom sheet between preset heights (ascending fractions or px/rem lengths; opens at the first) - direction: :down only.
+- RULE: A sheet with snap_points: renders its handle as a button whether or not show_swipe_handle: is set: a press or a key moves the sheet between its heights. Never hide it or stand a plain div in for it - what rests below the window is reached through it.
 
 ## dropdown_menu (`poetry_dropdown_menu`)
 
@@ -370,12 +382,13 @@ Slot REQUIRED: with_trigger (the panel's control) - a call without it raises.
 - `open:` (boolean) - default false - Server-renders the panel open.
 - `side:` (symbol) - one of top|right|bottom|left, default "bottom" - Which side of the anchor the panel opens on.
 - `side_offset:` (integer) - default 4 - Gap in pixels between the anchor and the panel.
+- `title_tag:` (symbol) - one of div|h1|h2|h3|h4|h5|h6, default "div" - The title's element: a plain div by default; a heading level (:h2 for a panel that opens a section of its own) puts it in the page outline. Either way the title names the panel.
 Slots: trigger (The control that opens the panel - a composed Button. The slot owns the aria-haspopup/expanded/controls wiring regardless of the composed content, so composition cannot drop the aria; aria-controls renders even while closed (the stable id is the wiring's resolution seam).; takes poetry_button props, not a block; with_trigger yields NOTHING to the block - no |param|, write content directly), anchor (Optional alternate anchor: when present, the panel positions against IT instead of the trigger (targets beat selectors in the positioning fallback chain).; with_anchor yields NOTHING to the block - no |param|, write content directly), title (Panel heading - presence wires the content's aria-labelledby, so the title names the dialog.), description (Supporting text - presence wires the content's aria-describedby.).
 - PART `popover` - Root wrapper around the trigger, the optional anchor, and the panel
 - PART `popover-anchor` - Optional alternate popper anchor - when present the panel positions against it instead of the trigger
 - PART `popover-content` - The role=dialog panel - positioning, animation, and the open state ride here | states: data-open (panel is open (the controller flips the pair at runtime)); data-closed (panel is closed (the server-rendered state; hidden rides along)); data-side=top|right|bottom|left (always - the side (initial placement, re-resolved live by popper after flip)); data-align=start|center|end (always - the alignment (re-resolved live by popper)) | vars: --transform-origin (the anchor-facing origin popper writes for scale-in animation); --available-width (viewport space left for the panel (popper, post-flip)); --available-height (viewport space left for the panel (popper, post-flip)); --anchor-width (the anchor's measured width (popper)); --anchor-height (the anchor's measured height (popper))
 - PART `popover-header` - Title block wrapping the title and description (renders only when either is present)
-- PART `popover-title` - The heading - the panel's accessible name via aria-labelledby
+- PART `popover-title` - The title (a div, or the heading title_tag: picks) - the panel's accessible name via aria-labelledby
 - PART `popover-description` - Muted copy under the title, wired to aria-describedby
 - WIRING root: `poetry--core--popover` registers; values open, modal | `poetry--core--popper` registers; values anchor (unless anchor?), side, align, side_offset, align_offset, avoid_collisions
 - WIRING trigger: `poetry--core--popover` actions toggle on click
@@ -402,6 +415,7 @@ Slot REQUIRED: with_title (the accessible name) - a call without it raises.
 - `side:` (symbol) - one of top|right|bottom|left, default "right", required - The edge the sheet slides in from - a physical direction (right stays right in RTL).
 - `content_class:` (string) - Extra classes merged onto the <dialog> panel (e.g. "max-h-[50vh]" caps a top/bottom sheet).
 - `dismissible:` (boolean) - default true - Backdrop clicks close the dialog; false keeps confirmations from being dismissed accidentally (Esc still closes).
+- `open:` (boolean) - default false - Opens the dialog, as a modal, when the page arrives with it and when a later server render turns it on; a render that turns it off closes it. For a dialog the server decides is open, with or without a trigger. What a person does afterwards is theirs: a dialog they closed stays closed under a render that still says open. Needs JavaScript, as the trigger does. It reaches the controller as its serverOpen value: the server's word, not the dialog's state, which is the open attribute on the <dialog>.
 - `show_close_button:` (boolean) - default true - Renders the corner X; false forces a deliberate footer choice (footer actions and Esc remain). Sheet inherits this.
 Slots: trigger (The trigger is a poetry Button wired to open the dialog - agents pass Button props: with_trigger(variant: :outline) { "Open" }.; takes poetry_button props, not a block; with_trigger yields NOTHING to the block - no |param|, write content directly), title (The heading - the dialog's accessible name; required.), description (Muted copy under the title, wired to aria-describedby.), footer (The action row at the bottom of the panel.).
 - PART `sheet` - Root wrapper around the trigger and the <dialog> element
@@ -410,13 +424,14 @@ Slots: trigger (The trigger is a poetry Button wired to open the dialog - agents
 - PART `sheet-title` - The heading - the sheet's accessible name (required slot)
 - PART `sheet-description` - Muted copy under the title, wired to aria-describedby
 - PART `sheet-footer` - Action row pinned to the bottom of the panel
-- WIRING root: `poetry--core--sheet` registers; values dismissible
+- WIRING root: `poetry--core--sheet` registers; values dismissible, server_open (if open)
 - WIRING content: `poetry--core--sheet` actions close on cancel, backdropClose on click; targets dialog
 - WIRING trigger: `poetry--core--sheet` actions open
 - WIRING close: `poetry--core--sheet` actions close
 - tool open (mutating) - Open the sheet. [opt in with webmcp: "name" on the call; dispatches poetry--core--sheet#open]
 - tool close (mutating) - Close the sheet. [opt in with webmcp: "name" on the call; dispatches poetry--core--sheet#close]
 - RULE: Open sheets with with_trigger(...) - never a hand-wired button.
+- RULE: open: true is for a sheet the SERVER decides is open (the address means it, or it arrives in a Turbo Frame or Stream) - never a way round the trigger for something a click opens.
 - RULE: with_title is REQUIRED (the accessible name) - the inherited Dialog rule.
 - RULE: Pick side by content: navigation left, detail/edit right, pickers bottom.
 - RULE: Do not put must-not-lose confirmations in a Sheet - that is AlertDialog.

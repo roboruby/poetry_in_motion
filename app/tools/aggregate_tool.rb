@@ -47,6 +47,7 @@ class AggregateTool < ApplicationTool
   }.freeze
 
   ORDERS = { "value_desc" => "value DESC", "value_asc" => "value ASC", "key_asc" => "key ASC", "key_desc" => "key DESC" }.freeze
+  GROUP_COUNT = Arel.sql("COUNT(*) OVER () AS groups")
 
   description "Grouped metrics for charts and breakdowns. metric: #{METRICS.keys.join(" | ")}. " \
               "group_by: #{GROUPS.keys.join(" | ")} (month and year use the base table's date: transaction date, account open date, " \
@@ -117,7 +118,7 @@ class AggregateTool < ApplicationTool
     rows = scope.group(Arel.sql(key_sql))
                 .order(Arel.sql(ORDERS.fetch(ordering)))
                 .limit(limit_of(limit, default: 12, max: 100))
-                .pluck(Arel.sql("#{key_sql} AS key"), Arel.sql("#{aggregate} AS value"), Arel.sql("COUNT(*) OVER () AS groups"))
+                .pluck(Arel.sql(key_sql).as("key"), Arel.sql(aggregate).as("value"), GROUP_COUNT)
     groups = rows.first&.last || 0
     rows = rows.map { |key, value, _groups| { key: key, value: value.is_a?(Numeric) ? value : value.to_f } }
     ok(metric: metric, group_by: group, groups: groups, rows: rows)

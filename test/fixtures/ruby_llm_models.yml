@@ -1,0 +1,8 @@
+# The analyst's model, stored. With the table empty RubyLLM loads its whole
+# catalog (some 1,600 rows) the first time a chat resolves its model; in a
+# test that happens inside the test's transaction, is rolled back, and is
+# paid again by the next test.
+analyst:
+  model_id: <%= Analyst::MODEL %>
+  name: Analyst
+  provider: <%= Analyst::PROVIDER %>

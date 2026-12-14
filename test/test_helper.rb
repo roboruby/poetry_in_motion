@@ -8,6 +8,7 @@ module ActiveSupport
     parallelize(workers: :number_of_processors)
 
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
+    set_fixture_class ruby_llm_models: RubyLLM::ActiveRecord::Model
     fixtures :all
 
     # A workspace with one surface: a bound city field and a button that

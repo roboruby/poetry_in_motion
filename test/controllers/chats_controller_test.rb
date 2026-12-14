@@ -3,6 +3,14 @@ require "test_helper"
 class ChatsControllerTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
+  test "the chat's header names the model that chat runs on" do
+    chat = Chat.create!(model: "anthropic/claude-haiku-5.5", provider: Analyst::PROVIDER, assume_model_exists: true)
+
+    get chat_path(chat)
+
+    assert_select "#chat-title + [data-slot=badge]", text: "claude-haiku-5.5"
+  end
+
   test "index lists workspaces in rows keyed by the record" do
     chat = Analyst.start(title: "Loans review")
     get root_path

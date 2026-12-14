@@ -23,7 +23,7 @@
     <div class="flex min-w-0 items-center gap-2">
       <%= poetry_icon(name: :sparkles, class: "size-4 shrink-0 text-primary") %>
       <h2 id="chat-title" class="truncate text-sm font-medium">Analyst</h2>
-      <%= poetry_badge(variant: :outline) { Analyst::MODEL.split("/").last } %>
+      <%= poetry_badge(variant: :outline) { (chat.model_id.presence || Analyst::MODEL).split("/").last } %>
     </div>
     <%= poetry_button(variant: :ghost, size: :"icon-sm", label: "Minimize chat", type: :button,
                       class: "hidden group-data-[state=docked]/workspace:inline-flex", data: { action: "workspace#minimize" }) do %>

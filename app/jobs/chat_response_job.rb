@@ -7,6 +7,9 @@
 # ToolCallParseError carrying the finish reason) is retried in place, with a
 # note to the model when the cut came from its own output size.
 #
+# A question a prepared screen answers has its screen first (see
+# Workspace::FastLane), and the analyst then only writes the reply.
+#
 # The composer follows the turn: every open tab draws Stop when the job
 # starts and Send when it ends, however it ends. Stop (chat.cancel) raises
 # RubyLLM::CancelledError here at the next chunk or before the next tool;
@@ -14,6 +17,13 @@
 class ChatResponseJob < ApplicationJob
   queue_as :default
   discard_on ActiveRecord::RecordNotFound
+
+  # What the analyst is told when the fast lane has already put the screen
+  # up: the calls in the conversation are not its own, and a model that
+  # finds a screen it did not write tends to touch it up.
+  SCREEN_IS_UP = "The screen for the last question is already on the workspace: the tool calls above fetched its figures and " \
+                 "rendered it, and it looks as intended. Leave it as it is. Reply now, in one to three sentences, with the headline " \
+                 "finding in the figures; call a tool only when the question asks for something the screen does not show.".freeze
 
   RETRIES = 2
   BACKOFF = [ 2, 6 ].freeze
@@ -33,9 +43,15 @@ class ChatResponseJob < ApplicationJob
     chat.before_tool_call { |tool_call| streamer.status(status_for(tool_call)) }
     chat.after_tool_result { streamer.status("Composing") }
 
+    # The fast lane first: when the decision model places the question on
+    # a prepared screen, the screen is up before the analyst is asked, and
+    # the analyst answers from a conversation that already holds it.
+    decided = Workspace::FastLane.new(chat, streamer).take
+    chat.with_instructions(SCREEN_IS_UP, append: true, persist: false) if decided
+
     attempt = 0
     begin
-      streamer.status(attempt.zero? ? "Thinking" : "Retrying")
+      streamer.status(attempt.positive? ? "Retrying" : decided ? "Summing up" : "Thinking")
       reply = chat.complete { |chunk| stream.push(chunk) }
       # OpenRouter reports a provider failure mid-stream as the finish
       # reason of the last chunk; the stream ends cleanly, so nothing raised.

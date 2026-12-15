@@ -29,7 +29,10 @@ module Workspace
       end
     end
 
+    # @return [Array<Step>]
     attr_reader :steps
+    # @return [Hash, nil] what the fast lane decided, when it opened the turn
+    attr_reader :decision
 
     class << self
       # Sets the trace of each of these messages without asking the database
@@ -86,6 +89,7 @@ module Workspace
     # @param turn [Array<Message>] one turn's messages in order
     # @param live [Boolean] whether the turn is still running
     def initialize(turn, live: false)
+      @decision = turn.find { |message| message.decision.present? }&.decision
       results = turn.select(&:tool_result?).index_by { |message| message.ruby_llm_parent_tool_call&.tool_call_id }
       @steps = turn.flat_map { |message| message.ruby_llm_tool_calls.sort_by(&:id) }.map do |call|
         Step.new(name: call.name.to_s, arguments: call.arguments.is_a?(Hash) ? call.arguments : {},

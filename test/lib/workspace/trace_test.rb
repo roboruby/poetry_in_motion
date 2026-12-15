@@ -50,6 +50,21 @@ class Workspace::TraceTest < ActiveSupport::TestCase
     assert_not_predicate Message.find(first.id), :silent?
   end
 
+  test "a turn the fast lane opened carries what was decided" do
+    opened = call("a", "merchants")
+    opened.update_columns(decision: { "screen" => "merchants", "ms" => 104 })
+    answer("a", returned: 2, rows: [])
+    call("b", "render_surface")
+    answer("b", ok: true)
+    @chat.add_message(role: :user, content: "And loans?")
+    call("c", "loans")
+
+    first, second = Workspace::Trace.assign(@chat.messages.reload.order(:id).to_a).filter_map(&:trace)
+    assert_equal({ "screen" => "merchants", "ms" => 104 }, first.decision)
+    assert_equal %w[merchants render_surface], first.steps.map(&:name)
+    assert_nil second.decision, "the analyst's own turn has none"
+  end
+
   test "a result that is not the JSON a tool here writes is shown as it reads" do
     call("a", "merchants")
     answer("a", "The call did not finish.")

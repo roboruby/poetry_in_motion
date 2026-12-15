@@ -2,7 +2,12 @@
 <%# A turn's steps as a Poetry trace: one line a tool call, its words and
     its look taken from how the call stands (working, done, failed), and
     what came back as the muted note at the end of the line. %>
+<%# A turn the fast lane opened says so first: which prepared screen the
+    decision model chose, and how long the choice took. %>
 <%= poetry_trace do |list| %>
+  <% if trace.decision %>
+    <% list.with_step("Chose a prepared screen · #{trace.decision["screen"].to_s.humanize}", icon: :zap, description: "#{trace.decision["ms"]} ms") %>
+  <% end %>
   <% trace.steps.each do |step| %>
     <% list.with_step(trace_step_title(step), icon: trace_step_icon(step), description: trace_step_description(step), status: trace_step_status(step)) %>
   <% end %>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_234646) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_010000) do
   create_table "accounts", id: :string, force: :cascade do |t|
     t.string "customer_id", null: false
     t.string "account_type", null: false
@@ -124,6 +124,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_234646) do
     t.string "cache_ttl"
     t.string "phase"
     t.text "continuation"
+    t.json "decision"
     t.index ["chat_id"], name: "index_messages_on_chat_id"
   end
 

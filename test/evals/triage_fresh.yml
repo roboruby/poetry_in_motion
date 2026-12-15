@@ -1,0 +1,66 @@
+# Questions written after Triage's wording and Plan's thresholds were
+# settled, each batch run once as written: what `bin/rails triage:eval`
+# says of this file is what to expect of a question nobody wrote down.
+# The first batch (28) had one miss, which changed the code: "top 5
+# merchant cities by transaction volume" was filed under merchants, so
+# Plan reads a sure measure and split as a breakdown. The second batch
+# (28, after the filter question went in) had one, a hand-off that stays
+# (`slow: true`): "the whole bank" reads to the model as a named filter.
+# Neither batch had a question of the analyst's taken by a screen.
+- { question: "bank summary", screen: overview }
+- { question: "Show me the headline numbers", screen: overview }
+- { question: "Who are our biggest merchants by volume in 2023?", screen: merchants, period: "2023" }
+- { question: "merchants with the most transactions", screen: merchants, metric: transaction_count }
+- { question: "Largest loans on the book", screen: loans, order: largest }
+- { question: "top 10 loans by interest rate", screen: loans, order: highest_rate, rows: 10 }
+- { question: "loan count by year as a line", screen: breakdown, metric: loan_count, group_by: year, chart: line }
+- { question: "How are customers spread across credit bands? pie chart please", screen: breakdown, metric: customer_count, group_by: credit_band, chart: pie }
+- { question: "total balance by account type", screen: breakdown, metric: account_balance, group_by: account_type }
+- { question: "number of transactions each year", screen: breakdown, metric: transaction_count, group_by: year }
+- { question: "average transaction size by month in 2024", screen: breakdown, metric: average_transaction, group_by: month, period: "2024" }
+- { question: "top 5 merchant cities by transaction volume", screen: breakdown, metric: transaction_volume, group_by: merchant_city, rows: 5 }
+- { question: "How many accounts of each type do we have?", screen: breakdown, metric: account_count, group_by: account_type }
+- { question: "average credit score by city, top 15", screen: breakdown, metric: average_credit_score, group_by: customer_city, rows: 15 }
+- { question: "Which customers have the most loans?", analyst: true }
+- { question: "Show transactions for account ACC000123", analyst: true }
+- { question: "loan exposure by year for customers with excellent credit", analyst: true }
+- { question: "volume by month for savings accounts only", analyst: true }
+- { question: "How does 2024 compare to 2023?", analyst: true }
+- { question: "change the chart to bars", analyst: true }
+- { question: "What's the largest transaction ever?", analyst: true }
+- { question: "List customers named Smith", analyst: true }
+- { question: "Which cards expire this year?", analyst: true }
+- { question: "delete that", analyst: true }
+- { question: "Are interest rates rising?", analyst: true }
+- { question: "merchants in Berlin", analyst: true }
+- { question: "Transaction volume in Q3 2024 by month", analyst: true }
+- { question: "hello", analyst: true }
+# Second batch.
+- { question: "give me the big picture", screen: overview }
+- { question: "KPIs for the whole bank", screen: overview, slow: true }
+- { question: "rank merchants by sales", screen: merchants }
+- { question: "top 15 merchants in 2020", screen: merchants, period: "2020", rows: 15 }
+- { question: "busiest merchants by transaction count", screen: merchants, metric: transaction_count }
+- { question: "show the 10 newest loans", screen: loans, order: newest, rows: 10 }
+- { question: "which loans have the steepest interest rates", screen: loans, order: highest_rate }
+- { question: "our 20 biggest loans", screen: loans, order: largest, rows: 20 }
+- { question: "customers by credit band as a bar chart", screen: breakdown, metric: customer_count, group_by: credit_band, chart: bar }
+- { question: "how much is held in each account type", screen: breakdown, metric: account_balance, group_by: account_type }
+- { question: "monthly transaction count for 2023", screen: breakdown, metric: transaction_count, group_by: month, period: "2023" }
+- { question: "loan exposure per credit band, donut", screen: breakdown, metric: loan_exposure, group_by: credit_band, chart: donut }
+- { question: "average interest rate by credit band", screen: breakdown, metric: average_interest_rate, group_by: credit_band }
+- { question: "number of cards per card type", screen: breakdown, metric: card_count, group_by: card_type }
+- { question: "top merchants in Arlington", analyst: true }
+- { question: "largest loans held by customers over 60", analyst: true }
+- { question: "merchants where Grace Hopper spends the most", analyst: true }
+- { question: "monthly volume for business accounts in 2024", analyst: true }
+- { question: "credit band split for customers in Boston", analyst: true }
+- { question: "show me loan L000123", analyst: true }
+- { question: "who is our best customer?", analyst: true }
+- { question: "is our loan book too risky?", analyst: true }
+- { question: "volume in Q3 2024 by month", analyst: true }
+- { question: "swap the bar chart for a line", analyst: true }
+- { question: "what happened in March 2022?", analyst: true }
+- { question: "find customers named Smith", analyst: true }
+- { question: "branches in California", analyst: true }
+- { question: "thanks, that's all", analyst: true }

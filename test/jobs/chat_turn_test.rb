@@ -44,6 +44,32 @@ class ChatTurnTest < ActiveJob::TestCase
     assert streams.any? { |stream| stream["action"] == "vreplace" && stream.to_html.include?("<strong>late</strong>") }
   end
 
+  test "a question a prepared screen answers has its screen before the model is asked, and the model is asked once" do
+    Workspace::FastLane.enabled = true
+    stub_replies "Babbage Books takes the most."
+    streams = Triage.stub(:judge, judgment) { run_turn }
+    html = streams.map(&:to_html).join
+
+    assert_equal [ "top-merchants" ], @chat.reload.surface_ids
+    assert_equal %w[user assistant tool assistant tool assistant], @chat.messages.order(:id).map(&:role)
+    assert_equal %w[merchants render_surface], @chat.messages.order(:id).flat_map { |message| message.tool_calls.values.map(&:name) }
+    assert_equal "Babbage Books takes the most.", replies.last.content
+    assert_not_predicate @chat, :responding?
+    assert streams.any? { |stream| stream["action"] == "append" && stream["target"] == "surfaces" }
+    assert_includes html, "Chose a prepared screen · Merchants"
+    assert_operator html.index("Deciding"), :<, html.index("Summing up"), "the status follows the lane, then the reply"
+  end
+
+  test "a question no screen answers is the analyst's, as with the lane off" do
+    Workspace::FastLane.enabled = true
+    stub_replies "February has 28 days."
+    streams = Triage.stub(:judge, judgment(intent: "explain")) { run_turn }
+
+    assert_equal %w[user assistant], @chat.messages.order(:id).map(&:role)
+    assert_empty @chat.reload.surface_ids
+    assert_includes streams.map(&:to_html).join, "Thinking"
+  end
+
   test "a turn with tools runs them, puts the surface up and replies" do
     stub_replies tool_call(:merchants, limit: 2),
                  tool_call(:render_surface, surface_id: "top-merchants", title: "Top merchants",

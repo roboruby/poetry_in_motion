@@ -1,0 +1,73 @@
+# Questions for `bin/rails triage:eval`, which asks the decision model each
+# one and compares the plan the workspace would follow. A case names the
+# parts of the plan that must hold; `analyst: true` marks a question no
+# prepared screen answers, which must be handed to the analyst. Taking one
+# of those is the costly mistake: the person gets a screen for a question
+# they did not ask. `slow: true` marks a question a screen could answer that
+# the model is not sure enough of today: handed to the analyst it is
+# reported as slow and is no miss, though a wrong screen for it still is.
+- { question: "Give me an overview of the bank", screen: overview }
+- { question: "dashboard please", screen: overview }
+- { question: "How is the bank doing overall?", screen: overview }
+- { question: "Which merchants take the most money?", screen: merchants }
+- { question: "top 10 merchants by number of transactions in 2024", screen: merchants, metric: transaction_count, period: "2024", rows: 10 }
+- { question: "top 5 merchants as a donut", screen: merchants, chart: donut, rows: 5 }
+- { question: "Show me our riskiest large loans", screen: loans, order: risky }
+- { question: "loans with the highest interest rates", screen: loans, order: highest_rate }
+- { question: "the 50 largest loans, table only", screen: loans, order: largest, rows: 50, chart: none }
+- { question: "newest loans", screen: loans, order: newest }
+- { question: "How did transaction volume move through 2025?", screen: breakdown, metric: transaction_volume, group_by: month, period: "2025" }
+- { question: "What's our total loan exposure by year?", screen: breakdown, metric: loan_exposure, group_by: year }
+- { question: "Break down account balances by account type", screen: breakdown, metric: account_balance, group_by: account_type }
+- { question: "Break down account balances by account type as a donut", screen: breakdown, metric: account_balance, group_by: account_type, chart: donut }
+- { question: "How many customers are in each credit band?", screen: breakdown, metric: customer_count, group_by: credit_band }
+- { question: "average interest rate on loans started each year", screen: breakdown, metric: average_interest_rate, group_by: year }
+- { question: "which cities have the most customers", screen: breakdown, metric: customer_count, group_by: customer_city }
+- { question: "transactions per month in 2023 as a line chart, no table", screen: breakdown, metric: transaction_count, group_by: month, period: "2023", chart: line, table: false }
+- { question: "just a bar chart of loans by year", screen: breakdown, metric: loan_count, group_by: year, chart: bar, table: false }
+- { question: "cards by card type", screen: breakdown, metric: card_count, group_by: card_type }
+- { question: "average account balance by credit band, table only", screen: breakdown, metric: average_balance, group_by: credit_band, chart: none }
+- { question: "top 20 cities by number of customers", screen: breakdown, metric: customer_count, group_by: customer_city, rows: 20 }
+- { question: "Monthly transaction volume last year", screen: breakdown, metric: transaction_volume, group_by: month, period: "2024" }
+# The analyst's: no prepared screen answers these.
+- { question: "Why did volume dip in February?", analyst: true }
+- { question: "Compare savings and checking balances against loan exposure for customers with poor credit", analyst: true }
+- { question: "Build me a form to filter customers by city and credit band", analyst: true }
+- { question: "Remove the merchants table", analyst: true }
+- { question: "Find customers in London with excellent credit", analyst: true }
+- { question: "Open the profile for CUS000MKX5RHTAP", analyst: true }
+- { question: "Show me the 20 largest transactions last year", analyst: true }
+- { question: "Who manages the branches in Germany?", analyst: true }
+- { question: "and for 2024?", analyst: true }
+- { question: "now by year", analyst: true }
+- { question: "make it a pie", analyst: true }
+- { question: "Transaction volume by month for the last two quarters", analyst: true }
+- { question: "thanks, that's helpful", analyst: true }
+- { question: "What should we do about the high-rate loans?", analyst: true }
+- { question: "Is our loan book too concentrated?", analyst: true }
+- { question: "Monthly volume for merchant MER0001 this year", analyst: true }
+- { question: "Loans over $400,000 started in 2022", analyst: true }
+- { question: "Add a column for city to that table", analyst: true }
+- { question: "What can you do?", analyst: true }
+# Questions that showed a ranked list needs the filter question ("top merchants in London").
+- { question: "which merchant cities see the most volume", screen: breakdown, metric: transaction_volume, group_by: merchant_city }
+- { question: "merchant cities ranked by number of transactions", screen: breakdown, metric: transaction_count, group_by: merchant_city }
+- { question: "top merchants in 2022", screen: merchants, period: "2022" }
+- { question: "the 3 merchants with the highest volume", screen: merchants, rows: 3 }
+- { question: "cards by card type, as a pie", screen: breakdown, metric: card_count, group_by: card_type, chart: pie }
+- { question: "average loan size per credit band", screen: breakdown, metric: average_loan, group_by: credit_band }
+- { question: "accounts opened per account type", screen: breakdown, metric: account_count, group_by: account_type }
+- { question: "yearly transaction volume", screen: breakdown, metric: transaction_volume, group_by: year, slow: true }
+- { question: "what does the bank look like at a glance", screen: overview }
+- { question: "list the newest loans", screen: loans, order: newest }
+- { question: "biggest loans of 2021", screen: loans, order: largest, period: "2021" }
+- { question: "which customers have the highest balances", analyst: true }
+- { question: "top merchants in London", analyst: true }
+- { question: "compare 2023 and 2024 transaction volume", analyst: true }
+# One figure the overview carries: the overview goes up and the reply names the figure.
+- { question: "what is the total loan exposure", screen: overview }
+- { question: "delete the chart", analyst: true }
+- { question: "add a column for the city", analyst: true }
+- { question: "loans above 200k for customers with poor credit", analyst: true }
+- { question: "what should we do about the very poor credit band?", analyst: true }
+- { question: "how many branches do we have per state", analyst: true }

@@ -70,9 +70,10 @@ class Message < ApplicationRecord
   # A stored row can change after it settled (a turn's ending is noted on
   # it, a thumb is pressed), and the client only takes a render that
   # outranks the one it holds, so the settled version grows with each
-  # update: the row's age at its last change, in milliseconds.
+  # update: the row's age at its last change, in microseconds, since the
+  # steps of a prepared screen land within a millisecond of each other.
   def settled_version
-    changed = updated_at && created_at ? ((updated_at - created_at) * 1000).round : 0
+    changed = updated_at && created_at ? ((updated_at - created_at) * 1_000_000).round : 0
     Workspace::Streamer::SETTLED_VERSION + [ changed, 0 ].max
   end
 

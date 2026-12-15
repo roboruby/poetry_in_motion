@@ -17,8 +17,11 @@ class Analyst < RubyLLM::Agent
   model MODEL, provider: PROVIDER, assume_model_exists: true
 
   # app/prompts/analyst/instructions.txt.erb, rendered each time a chat is
-  # loaded and never stored: the vocabulary in it follows the code.
-  instructions persist: false,
+  # loaded and never stored: the vocabulary in it follows the code. The
+  # tools and these instructions open every request of every workspace, so
+  # the cache is told to keep what ends here: a new workspace's first
+  # request reads them at a tenth of the price, as a turn's later rounds do.
+  instructions persist: false, cache_until_here: true,
                vocabulary: -> { Workspace::Vocabulary.prompt },
                data_end: -> { ApplicationTool::DATA_END.to_date.iso8601 }
 
@@ -27,9 +30,9 @@ class Analyst < RubyLLM::Agent
 
   headers "HTTP-Referer" => "https://poetryui.com", "X-Title" => "Poetry in Motion"
   max_output_tokens MAX_OUTPUT_TOKENS
-  # Every round of a turn sends the instructions and the tools again, some
-  # seven thousand tokens that never change: cached, they are read at a
-  # tenth of the price and the model starts sooner.
+  # Every round of a turn sends the conversation so far again; cached, the
+  # rounds before are read at a tenth of the price and the model starts
+  # sooner.
   caching
 
   # A new workspace.

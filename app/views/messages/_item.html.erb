@@ -1,4 +1,8 @@
-<%# One transcript row inside the message scroller; the inner row is what streaming frames morph. %>
-<%= poetry_message_scroller_item(id: message.id, anchor: message.user? && !message.action?) do %>
+<%# One transcript row inside the message scroller; the inner row is what streaming frames morph.
+    A row with nothing to draw (a reply not begun, a step drawn in its turn's trace) is hidden, and
+    its item with it, so it takes no room in the list. A row with a trace draws the reply that
+    follows it closer than the list spaces two turns. %>
+<%= poetry_message_scroller_item(id: message.id, anchor: message.user? && !message.action?,
+                                 class: "has-[>.hidden]:hidden has-data-[slot=trace]:-mb-5") do %>
   <%= render "messages/row", message: message, version: version, streamed: nil %>
 <% end %>

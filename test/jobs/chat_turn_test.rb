@@ -61,6 +61,25 @@ class ChatTurnTest < ActiveJob::TestCase
     assert_not_predicate @chat.reload, :responding?
   end
 
+  test "a turn's tool calls are drawn as one trace, on the row of the first message that called one" do
+    stub_replies tool_call(:merchants, limit: 2), tool_call(:loans, limit: 1), "Both are in."
+    streams = run_turn
+    anchor, second = @chat.messages.order(:id).select(&:tool_call?)
+    drawn = streams.select { |stream| stream["action"] == "vreplace" && stream["target"] == anchor.dom_id_for_row }.map(&:to_html)
+
+    assert_includes drawn.first, "Ranking merchants", "the step is drawn as working when its call lands"
+    assert_includes drawn.first, %(data-status="running")
+    trace = Nokogiri::HTML5.fragment(drawn.last).css("[data-slot=trace-line]").map { |line| line.text.squish }
+    assert_equal [ "Ranked merchants2 rows", "Listed loans1 row" ], trace
+    assert_not_includes drawn.last, "data-status"
+
+    rest = streams.reverse.find { |stream| stream["action"] == "vreplace" && stream["target"] == second.dom_id_for_row }.to_html
+    assert_no_match(/data-slot="trace"/, rest, "a later call of the turn joins the first one's trace")
+    assert_match(/class="[^"]*\bhidden\b/, rest)
+    assert_operator Nokogiri::HTML5.fragment(drawn.last).at_css("[data-version]")["data-version"].to_i, :>,
+                    Nokogiri::HTML5.fragment(drawn.first).at_css("[data-version]")["data-version"].to_i
+  end
+
   # The reply streams a word at a time with a pause between words, and
   # Stop is pressed from another thread while it does, as a person would.
   test "Stop keeps what was written, closed where it stopped, and the line is stored on it" do

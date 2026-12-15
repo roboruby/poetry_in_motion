@@ -41,6 +41,29 @@ class Message < ApplicationRecord
     assistant? && content.blank? && finish_reason.nil? && !tool_call?
   end
 
+  # The turn's steps as a trace, when this is the row that draws them (see
+  # Workspace::Trace). A page sets it for every row at once; a single row
+  # asks for its own.
+  attr_writer :trace
+
+  # @return [Workspace::Trace, nil]
+  def trace
+    return @trace if defined?(@trace)
+
+    @trace = Workspace::Trace.for(self)
+  end
+
+  # A row that is only a step of its turn's trace: tool calls with no words
+  # of their own, or a tool's result.
+  def step?
+    tool_result? || (assistant? && content.blank? && tool_call?)
+  end
+
+  # Whether the row has nothing of its own to draw.
+  def silent?
+    note.blank? && (pending? || (step? && trace.nil?))
+  end
+
   # The version stamped on the row for the client's versioned replace: the
   # settled render always outranks any streamed frame.
   #
@@ -58,16 +81,38 @@ class Message < ApplicationRecord
   def broadcast_appended
     return if role.to_s == "system"
 
+    forget_trace
     Workspace::Streamer.new(chat).append_row(self)
+    refresh_trace
   end
 
   def broadcast_settled
     return if role.to_s == "system"
 
+    forget_trace
     Workspace::Streamer.new(chat).replace_row(self, version: settled_version)
+    refresh_trace
+  end
+
+  # RubyLLM writes a reply into one record from its blank beginning to its
+  # end, so the trace this record was drawn with a moment ago is not the
+  # trace it has now.
+  def forget_trace
+    remove_instance_variable(:@trace) if defined?(@trace)
   end
 
   def broadcast_removed
     Workspace::Streamer.new(chat).remove_row(self)
+    refresh_trace unless destroyed_by_association
+  end
+
+  # A step that lands, changes or goes is drawn on another row, the one
+  # that carries its turn's trace. Touching that row sends its settled
+  # render again, at a version that outranks the one the page holds.
+  def refresh_trace
+    return unless tool_result? || tool_call?
+
+    anchor = Workspace::Trace.anchor_of(self)
+    anchor.touch if anchor && anchor.id != id
   end
 end

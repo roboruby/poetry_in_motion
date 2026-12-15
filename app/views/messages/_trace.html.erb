@@ -1,0 +1,9 @@
+<%# locals: (trace:) %>
+<%# A turn's steps as a Poetry trace: one line a tool call, its words and
+    its look taken from how the call stands (working, done, failed), and
+    what came back as the muted note at the end of the line. %>
+<%= poetry_trace do |list| %>
+  <% trace.steps.each do |step| %>
+    <% list.with_step(trace_step_title(step), icon: trace_step_icon(step), description: trace_step_description(step), status: trace_step_status(step)) %>
+  <% end %>
+<% end %>

@@ -65,6 +65,29 @@ class ChatsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#chat textarea[autofocus]", 0
   end
 
+  test "a stored turn shows its tool calls as one trace and none of them as a row of its own" do
+    chat = Analyst.start
+    chat.add_message(role: :user, content: "Top merchants?")
+    chat.transaction do
+      chat.add_message(role: :assistant, content: "", tool_calls: [ RubyLLM::ToolCall.new(id: "call_a", name: "merchants", arguments: { "limit" => 2 }) ])
+    end
+    chat.add_message(role: :tool, content: { returned: 2, rows: [] }.to_json, tool_call_id: "call_a")
+    chat.transaction do
+      chat.add_message(role: :assistant, content: "", tool_calls: [ RubyLLM::ToolCall.new(id: "call_b", name: "render_surface", arguments: { "title" => "Top merchants" }) ])
+    end
+    chat.add_message(role: :tool, content: { ok: false, errors: [ "unknown component Nope" ] }.to_json, tool_call_id: "call_b")
+    chat.add_message(role: :assistant, content: "Two merchants lead.")
+
+    get chat_path(chat)
+
+    assert_response :success
+    assert_select "[data-slot=trace]", 1
+    assert_select "[data-slot=trace-line]", 2
+    assert_select "[data-slot=trace-line]:not([data-status])", text: /Ranked merchants\s*2 rows/
+    assert_select "[data-slot=trace-line][data-status=error]", text: /Composing a surface failed · Top merchants\s*unknown component Nope/
+    assert_select "#chat-thread-messages div.hidden[id^=row-]", 3, "the two results and the second call draw nothing"
+  end
+
   test "stop cancels a running turn and answers with the slot stopping" do
     chat = Analyst.start
     chat.add_message(role: :user, content: "Top merchants?")

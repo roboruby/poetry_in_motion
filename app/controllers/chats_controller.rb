@@ -21,7 +21,8 @@ class ChatsController < ApplicationController
 
   def show
     @tiles = @chat.tiles
-    @messages = @chat.messages.visible.includes(:ruby_llm_tool_calls, :ruby_llm_parent_tool_call)
+    @messages = Workspace::Trace.assign(@chat.messages.visible.includes(:ruby_llm_tool_calls, :ruby_llm_parent_tool_call).order(:id).to_a,
+                                        live: @chat.responding?)
   end
 
   def destroy

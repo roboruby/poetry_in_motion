@@ -18,6 +18,8 @@ module Workspace
     }.freeze
     CHART_COLORS = %w[var(--chart-1) var(--chart-2) var(--chart-3) var(--chart-4) var(--chart-5)].freeze
     CHART_KINDS = %w[bar line area pie donut].freeze
+    # The width of a chart's own coordinates; with the default height, the frame every chart is drawn in.
+    PLOT_WIDTH = 640
     BADGE_VARIANTS = %w[default secondary destructive outline success warning info].freeze
     STAT_TRENDS = %w[up down flat].freeze
     STAT_SENTIMENTS = %w[positive negative neutral].freeze
@@ -224,7 +226,11 @@ module Workspace
       end
       data = slices.map { |slice| { name: slice[:slug], value: slice[:value], fill: "var(--color-#{slice[:slug]})" } }
 
-      renderer.component(Poetry::Charts::PieChart::Component, data: data, config: config, id: chart_id, height: height) do |chart|
+      # A pie is drawn in a box 250 wide unless told otherwise, and a chart
+      # scales to the room it is given: across a whole surface that box is
+      # nearly a thousand pixels tall. In the frame the other charts use, a
+      # pie stands as tall as the chart beside it.
+      renderer.component(Poetry::Charts::PieChart::Component, data: data, config: config, id: chart_id, width: PLOT_WIDTH, height: height) do |chart|
         options = { data_key: :value, name_key: :name }
         options[:inner_radius] = 60 if donut
         chart.with_pie(**options)

@@ -50,6 +50,8 @@ class Workspace::CatalogTest < ActiveSupport::TestCase
     assert_empty warnings
     assert_operator html.scan("<svg").size, :>=, 3
     assert_includes html, "Very poor"
+    assert_equal [ "0 0 640 280" ], html.scan(/<svg viewBox="([^"]+)"[^>]*data-slot="chart-svg"/).flatten.uniq,
+                 "every chart is drawn in one frame, the donut too, so charts side by side stand level"
   end
 
   test "chart without series warns instead of raising" do

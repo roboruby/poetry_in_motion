@@ -27,7 +27,7 @@ module Workspace
                            "description" => "muted supporting copy" } },
       "Badge" => { about: "Small status pill.",
                    props: { "text" => "string (required)", "variant" => "default|secondary|destructive|outline|success|warning|info" } },
-      "Table" => { about: "Data table; the first 50 rows render.",
+      "Table" => { about: "Data table; the first 50 rows render. The percent format takes a value that is already a percentage (8.54 renders as 8.54%).",
                    props: { "columns" => "[{ key, label, align: \"start\"|\"end\", format: text|currency|number|integer|percent|date|datetime|badge, variants: { value: badgeVariant } }] (required)",
                             "rows" => "[objects keyed by column key] or a { \"@path\": \"/rows\" } binding into the data model (required)",
                             "caption" => "string", "maxHeight" => "true caps the height and pins the header" } },
@@ -85,7 +85,8 @@ module Workspace
     DATA_SCHEMA = {
       "type" => "object",
       "description" => "The surface's data model: values components bind to with { \"@path\": \"/key\" } (table rows, chart data, filter fields). " \
-                       "A value of { fromTool: \"<tool name>\", key: \"rows\" } copies that key from the tool's latest result instead of retyping it.",
+                       "A value of { fromTool: \"<tool name>\", key: \"rows\" } copies that key from the tool's latest result instead of retyping it; " \
+                       "a key with dots reaches inside the result (\"accounts.by_type\").",
       "additionalProperties" => true
     }.freeze
 

@@ -18,10 +18,11 @@ class SurfaceActionsController < ApplicationController
 
     surface = session.surface(surface_id)
     if action.valid?
+      return head :conflict unless @chat.claim_turn
+
       persist_values(surface, payload["values"] || {})
       event = action.to_h["action"]
       @chat.add_message(role: :user, content: "#{Message::ACTION_PREFIX} #{event["name"]} on #{surface_id}: #{event["context"].to_json}")
-      @chat.begin_turn!
       Workspace::Streamer.new(@chat).composer_action
       ChatResponseJob.perform_later(@chat.id)
       render body: surface_stream(surface), content_type: "text/vnd.turbo-stream.html"

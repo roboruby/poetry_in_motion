@@ -57,6 +57,29 @@ class ChatTest < ActiveSupport::TestCase
     assert_equal :idle, chat.composer_status
   end
 
+  test "the turn is claimed by one caller at a time" do
+    chat = Analyst.start
+    chat.update_columns(cancelled: true)
+    other_tab = Chat.find(chat.id)
+
+    assert chat.claim_turn
+    assert_predicate chat, :responding?
+    assert_not chat.cancelled, "a stop left over from the turn before is cleared"
+    assert_not other_tab.claim_turn, "it read the chat before the turn began, as a second request would"
+    assert_not chat.claim_turn
+
+    chat.end_turn!
+    assert other_tab.claim_turn
+  end
+
+  test "a turn that never reported back can be claimed after the ceiling" do
+    chat = Analyst.start
+    chat.update_columns(responding_since: (Chat::TURN_CEILING + 1.minute).ago)
+
+    assert chat.claim_turn
+    assert_operator chat.responding_since, :>, 1.minute.ago
+  end
+
   test "a turn that never reported back stops counting after the ceiling" do
     chat = Analyst.start
     chat.update_columns(responding_since: (Chat::TURN_CEILING + 1.minute).ago)

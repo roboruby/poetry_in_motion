@@ -62,6 +62,20 @@ class Chat < ApplicationRecord
     update_columns(responding_since: Time.current, cancelled: false)
   end
 
+  # Takes the turn when no turn holds the chat, in one statement: of two
+  # messages sent at the same moment (two tabs, a double press), one is
+  # accepted and the other refused. Asking responding? and then beginning
+  # the turn lets both through, and two jobs then answer in one chat.
+  #
+  # @return [Boolean] whether the caller now holds the turn
+  def claim_turn
+    free = self.class.where(id: id).merge(self.class.where(responding_since: nil).or(self.class.where(responding_since: ..TURN_CEILING.ago)))
+    return false unless free.update_all(responding_since: Time.current, cancelled: false) == 1
+
+    reload
+    true
+  end
+
   def end_turn!
     update_columns(responding_since: nil)
   end

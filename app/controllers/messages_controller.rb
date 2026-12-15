@@ -8,11 +8,10 @@ class MessagesController < ApplicationController
 
   def create
     content = params.dig(:message, :content).to_s.strip
-    accepted = content.present? && !@chat.responding?
+    accepted = content.present? && @chat.claim_turn
     if accepted
       @chat.update!(title: content.truncate(60)) if @chat.title.blank?
       @chat.add_message(role: :user, content: content)
-      @chat.begin_turn!
       ChatResponseJob.perform_later(@chat.id)
     end
 

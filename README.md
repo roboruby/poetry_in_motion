@@ -27,12 +27,21 @@ into `tmp/banking/` and copies all seven tables into the app database with the d
 1,000,000 transactions. Re-run with `FORCE=1` to reimport; `bin/rails banking:stats` prints the
 counts. If the bundled archive is ever removed, the task falls back to Kaggle's public download.
 
-The analyst runs on RubyLLM 2.0.0.rc2, the 2.0 release candidate; the persisted chats came through
-the 1.16 to 2.0 upgrade migrations in place. The model comes from [OpenRouter](https://openrouter.ai).
-`OPENROUTER_API_KEY` is read from `.env`
-in development and test (dotenv) or from the environment. `POETRY_IN_MOTION_MODEL` picks any
-OpenRouter model with tool calling; the default is `anthropic/claude-opus-5`. Without a key the
-app runs, shows the workspaces, and tells you in the chat panel that the analyst cannot answer.
+The analyst runs on RubyLLM 2.2 and answers through [OpenRouter](https://openrouter.ai).
+`OPENROUTER_API_KEY` is read from `.env` in development and test (dotenv) or from the
+environment, and the one key pays for both models the app asks:
+
+- `POETRY_IN_MOTION_MODEL` is the analyst, any OpenRouter model with tool calling. The default is
+  `anthropic/claude-sonnet-5.5`.
+- `POETRY_IN_MOTION_DECISION_MODEL` is the decision model that places a question on a prepared
+  screen before the analyst is asked (see "The fast lane"). The default is `jev-latest`.
+  `POETRY_IN_MOTION_FAST_LANE=off` sends every question to the analyst.
+
+Without a key the app runs, shows the workspaces, and tells you in the chat panel that the
+analyst cannot answer.
+
+Poetry comes from its `0.2.0` branch on GitHub (the `git` block in the `Gemfile`); `bundle update
+--conservative` with the six gem names moves it to the branch's head.
 
 ## Using it
 
@@ -40,10 +49,13 @@ Open the app and press **New workspace**. A workspace is one conversation and th
 produced; the list on the home page shows every workspace with its surface count.
 
 **The chat panel** starts center stage on the empty canvas with four suggested questions. Type a
-question and press Enter (Shift+Enter breaks a line), or click a suggestion. As the analyst works,
-the panel shows activity lines ("Searched customers · Ada", "10 rows", "Composed a surface · Top
-merchants"), a status line ("Querying transactions", "Composing the workspace", "Retrying"), and
-then the reply as text. The reply is deliberately short: the answer is on the canvas.
+question and press Enter (Shift+Enter breaks a line), or click a suggestion. A status line says
+what is happening ("Deciding", "Thinking", "Summing up", "Retrying"). Each turn shows one trace
+of the work behind it, a line a step: "Chose a prepared screen · Merchants 175 ms", "Ranked
+merchants 10 rows", "Composed a surface · Top merchants by volume Ready". Then the reply streams
+in as Markdown. It is deliberately short: the answer is on the canvas. Send becomes Stop while
+the analyst answers; a stopped reply keeps what was written and says it was stopped. A reply
+carries thumbs, and its sources when the model cited any.
 
 **The canvas** fills with surfaces as answers arrive. Each surface is a titled tile: a dashboard
 of KPIs with charts and tables, a customer profile with its accounts and recent activity, a ranked
@@ -72,8 +84,10 @@ records. The workspace state is not HTML: `ui_events` stores the A2UI messages t
 (`createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`), and `Chat#surface_session`
 replays them through poetry-agent's `Poetry::Agent::A2UI::Session` on every request.
 
-**The analyst** (`app/agents/analyst.rb`, prompt in `app/prompts/analyst/instructions.txt.erb`) gets
-two kinds of tools from `app/tools/`:
+**The analyst** (`app/agents/analyst.rb`) is a `RubyLLM::Agent`: the class declares the chat
+model, the instructions (`app/prompts/analyst/instructions.txt.erb`, rendered each time a chat is
+loaded and never stored), the tools, and prompt caching. `Analyst.find(id)` is the chat with all
+of that applied. It gets two kinds of tools from `app/tools/`:
 
 - Data tools query the dataset in SQL and answer JSON: `bank_overview`, `search_customers`,
   `customer_profile`, `transactions`, `loans`, `merchants`, `branches`, and `aggregate` (any metric
@@ -82,6 +96,36 @@ two kinds of tools from `app/tools/`:
 - UI tools put Poetry on the page: `render_surface`, `update_surface`, `remove_surface`. Their
   parameters are the component vocabulary in `app/lib/workspace/vocabulary.rb`, declared once and
   reflected as the prompt text, the tool JSON schema, and the catalog the renderer understands.
+
+**The fast lane.** A text model takes five to ten seconds to answer a question with a screen: two
+or three rounds, the last of them writing the surface out token by token. Most first questions
+ask for one of a few screens, so those are decided, not written:
+
+1. `Triage` (`app/judges/triage.rb`) is a `RubyLLM::Judge` on a decision model. In one request of
+   about a fifth of a second it answers typed questions about the message: what the person wants,
+   which screen, over which measure, split and year, whether the rows are held to a filter, and
+   how it should be laid out (which chart, a table or not, totals or not, how many rows).
+2. `Workspace::Plan` reads the answers and gives a plan only when the model was sure. A question
+   that is not for a prepared screen ("why did volume dip in February?", "top merchants in
+   London", "make it a pie") gets none.
+3. `Workspace::FastLane` asks the data tools itself and puts the screen up through
+   `render_surface`. A `Workspace::Screen` (overview, breakdown, merchants, loans, in
+   `app/lib/workspace/screens/`) assembles it from `Workspace::Blocks`: a row of totals, a chart in
+   a card, a table in a card. The layout is part of the plan, so "top 5 merchants as a donut" and
+   "which merchants take the most money" are different screens.
+4. The lane writes its work into the conversation as the analyst's own rounds (the tool calls,
+   their results, the surface), and the analyst then answers from that transcript in one round.
+   A later turn knows what is on the workspace and where its figures came from.
+
+Anything the lane does not take, and anything that goes wrong in it, is the analyst's as before:
+the lane writes nothing until it has every answer it needs. A prepared screen is up about a third
+to half a second after Send, and its turn ends in two to four seconds.
+
+The wording of Triage's questions is the program. `bin/rails triage:eval` asks the model every
+question in `test/evals/` (live, with your key) and compares the plans; the mistake it guards
+against is a screen put up for a question it does not answer. Adding a screen is a subclass of
+`Workspace::Screen`, an option in Triage's screen question, a name in `Plan::SCREENS`, and cases
+in the evals.
 
 **Rendering** is poetry-agent's A2UI renderer with a custom catalog (`app/lib/workspace/catalog.rb`):
 the spec's basic catalog (text, layout, forms, buttons) plus `Grid`, `Stat`, `Badge`, `Table`,
@@ -96,10 +140,13 @@ fetched; the composer copies the result in before validating.
 **Streaming** follows Poetry's message scroller contract: rows are appended when a message is
 created and morphed in place while the assistant writes, through poetry-agent's versioned
 `vreplace` stream action, so a late frame never repaints a settled row. `ChatResponseJob` runs the
-turn; `Workspace::Streamer` owns every broadcast. When the provider fails mid-stream or a tool
-call's JSON is cut off before it closes (RubyLLM raises a `ToolCallParseError` that carries the
-finish reason), the job retries the turn twice, telling the model to send a smaller surface when
-its own output size was the cause.
+turn; `Workspace::Streamer` owns every broadcast and `Workspace::TextStream` the reply as it is
+written. A turn's tool calls are one trace (`Workspace::Trace`), drawn on the turn's first row
+and redrawn as each step lands. Stop sets a flag RubyLLM checks between chunks: the reply written
+so far is kept, its Markdown closed. When the provider fails mid-stream or a tool call's JSON is
+cut off before it closes (RubyLLM raises a `ToolCallParseError` that carries the finish reason),
+the job retries the turn twice, telling the model to send a smaller surface when its own output
+size was the cause. One turn runs at a time: `Chat#claim_turn` takes it in a single statement.
 
 **Two-way surfaces.** A `Button` with an agent event posts to `SurfaceActionsController`: the
 bound inputs are written into the surface's data model (and the event log), the event becomes a
@@ -112,28 +159,37 @@ canvas and the dock are one page; nothing is client-rendered beyond Stimulus.
 ## Layout
 
 ```
-app/agents/analyst.rb              model, tools, instructions
+app/agents/analyst.rb              the analyst: model, tools, instructions, caching
+app/judges/triage.rb               the decision model's questions
 app/prompts/analyst/               the system prompt (ERB over the vocabulary)
 app/tools/                         RubyLLM tools: data and surfaces
-app/lib/workspace/                 vocabulary, catalog, composer, streamer, text stream
+app/lib/workspace/                 vocabulary, catalog, composer, streamer, text stream, trace
+app/lib/workspace/{fast_lane,plan,screen,blocks}.rb, screens/   the fast lane
 app/lib/banking/                   dataset extraction and import
 app/models/{customer,account,...}  read-only dataset models
 app/models/{chat,message,ui_event} the conversation and the surface event log
-app/views/chats/_dock.html.erb     the chat panel
+app/views/blocks/_chat.html.erb    the chat panel (Poetry's chat block)
+app/views/messages/                a row, its trace, its thumbs
 app/views/surfaces/                tiles and A2UI surfaces
 app/javascript/controllers/        workspace (dock states)
 config/initializers/ruby_llm.rb    RubyLLM configuration
 db/data/                           the dataset archive and its license note
+test/evals/                        questions for bin/rails triage:eval
 ```
 
 ## Tests
 
 ```sh
-bin/rails test        # models, catalog, composer, tools, controllers, the job, the stream guard
-bin/ci                # the full check: tests, RuboCop, Brakeman, bundler-audit
+bin/rails test        # models, catalog, composer, tools, controllers, whole turns, the fast lane
+bin/rails test:system # the page in a browser
+bin/ci                # the full check: RuboCop, bundler-audit, importmap audit, Brakeman, poetry:check, tests
+bin/poetry check      # Poetry's own lint of the templates
+bin/rails triage:eval # the decision model against test/evals (live: needs the key)
 ```
 
-Tests run against small fixtures and never call a model; the dataset is only needed to use the app.
+Tests run against small fixtures and never call a model: whole turns are scripted with RubyLLM's
+test helper (`stub_replies`), and the decision model's answers with `judgment` in the test helper.
+The dataset is only needed to use the app.
 
 ## Credits
 

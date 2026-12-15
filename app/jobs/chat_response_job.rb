@@ -21,12 +21,13 @@ class ChatResponseJob < ApplicationJob
                 RubyLLM::OverloadedError, RubyLLM::RateLimitError ].freeze
 
   def perform(chat_id)
-    chat = Chat.find(chat_id)
+    # The agent loads the chat with its instructions, tools and request
+    # options applied: they live in memory, so each job starts from them.
+    chat = Analyst.find(chat_id)
     streamer = Workspace::Streamer.new(chat)
     stream = Workspace::TextStream.new(chat, streamer)
 
     streamer.composer_action
-    Analyst.prepare(chat)
     chat.before_message { stream.begin_message }
     chat.after_message { stream.end_message }
     chat.before_tool_call { |tool_call| streamer.status(status_for(tool_call)) }

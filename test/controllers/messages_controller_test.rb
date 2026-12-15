@@ -13,7 +13,7 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
       post chat_messages_path(chat), params: { message: { content: "Top merchants?" } }, as: :turbo_stream
     end
     assert_response :success
-    assert_equal "Top merchants?", chat.messages.last.content
+    assert_equal "Top merchants?", chat.messages.reload.last.content
     assert_equal "Top merchants?", chat.reload.title
     assert_predicate chat, :responding?
 

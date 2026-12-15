@@ -29,7 +29,7 @@ class SurfaceToolsTest < ActiveSupport::TestCase
   end
 
   test "the analyst prompt lists every component" do
-    prompt = Analyst.instructions
+    prompt = Analyst.find(@chat.id).to_llm.messages.find { |message| message.role == :system }.content
     Workspace::Vocabulary.component_names.each { |name| assert_includes prompt, "- #{name}:" }
     assert_includes prompt, "2025-12-31"
   end

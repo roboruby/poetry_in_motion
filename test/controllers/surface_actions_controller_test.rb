@@ -14,7 +14,7 @@ class SurfaceActionsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_response :success
     assert_match(/vreplace/, response.body)
-    message = @chat.messages.last
+    message = @chat.messages.reload.last
     assert message.action?
     assert_includes message.content, "filter_customers"
     assert_includes message.content, '"city":"London"'

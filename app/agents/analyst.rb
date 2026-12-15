@@ -3,7 +3,7 @@
 # composes Poetry UI, declared once. Analyst.start opens a workspace and
 # Analyst.find(id) loads one ready to answer.
 class Analyst < RubyLLM::Agent
-  MODEL = ENV.fetch("POETRY_IN_MOTION_MODEL", "anthropic/claude-opus-5")
+  MODEL = ENV.fetch("POETRY_IN_MOTION_MODEL", "anthropic/claude-sonnet-5.5")
   PROVIDER = "openrouter".freeze
   # A surface with table rows and chart data is a long tool call.
   MAX_OUTPUT_TOKENS = 16_000

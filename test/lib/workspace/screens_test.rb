@@ -137,6 +137,16 @@ class Workspace::ScreensTest < ActiveSupport::TestCase
     assert_equal "bar", find(screen(chart: "donut", rows: "15").surface("merchants" => merchants(15)), "chart")["kind"]
   end
 
+  test "a merchants table beside a round chart keeps the name and the measure" do
+    keys = ->(surface) { find(surface, "table")["columns"].map { |column| column["key"] } }
+    assert_equal %w[name city transactions volume], keys.(screen(rows: "5", table: 0.9).surface("merchants" => merchants(5)))
+    assert_equal %w[name volume], keys.(screen(chart: "donut", rows: "5", table: 0.9).surface("merchants" => merchants(5)))
+    assert_equal %w[name transactions],
+                 keys.(screen(chart: "pie", metric: "transaction_count", rows: "5", table: 0.9).surface("merchants" => merchants(5)))
+    assert_equal %w[name city transactions volume],
+                 keys.(screen(chart: "donut", rows: "15", table: 0.9).surface("merchants" => merchants(15)))
+  end
+
   test "loans come in the order asked for, the riskiest being large loans at the highest rates" do
     assert_equal [ [ "loans", { order: "largest", limit: 25 } ] ], screen(screen: "loans").calls
     assert_equal [ [ "loans", { order: "highest_rate", min_amount: 250_000, limit: 25 } ] ], screen(screen: "loans", loan_order: "risky").calls

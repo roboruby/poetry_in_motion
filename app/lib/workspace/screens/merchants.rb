@@ -18,16 +18,22 @@ module Workspace
                                         label: by_count? ? "Transactions" : "Volume", horizontal: true,
                                         height: (rows.size * 28 + 60 if rows.size > 10))
         end
-        if table?
-          table = blocks.table("table", path: path, columns: [ { key: "name", label: "Merchant" }, { key: "city", label: "City" },
-                                                               { key: "transactions", label: "Transactions", align: "end", format: "integer" },
-                                                               { key: "volume", label: "Volume", align: "end", format: "currency" } ])
-        end
+        table = blocks.table("table", path: path, columns: columns(narrow: round?(kind))) if table?
         blocks.beside(chart, table) if round?(kind)
         { surface_id: [ "top-merchants", ("by-count" if by_count?), plan.period ].compact.join("-"), title: title }.merge(blocks.surface)
       end
 
       private
+
+      COLUMNS = [ { key: "name", label: "Merchant" }, { key: "city", label: "City" },
+                  { key: "transactions", label: "Transactions", align: "end", format: "integer" },
+                  { key: "volume", label: "Volume", align: "end", format: "currency" } ].freeze
+
+      # Beside a round chart the table has half the width, which four
+      # columns never fit: it keeps the name and what was measured.
+      def columns(narrow:)
+        narrow ? COLUMNS.select { |column| [ "name", measure ].include?(column[:key]) } : COLUMNS
+      end
 
       def by_count? = plan.metric == "transaction_count"
 

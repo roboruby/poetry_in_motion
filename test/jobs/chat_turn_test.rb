@@ -1,68 +1,29 @@
 require "test_helper"
+require "ruby_llm/test_helper"
 require "turbo/broadcastable/test_helper"
 
 # Whole turns of ChatResponseJob through RubyLLM itself, with no network:
-# a provider that answers from a script. ChatResponseJobTest replaces
-# chat.complete, so it shows what the job does with RubyLLM's results;
-# these show what RubyLLM does with the job, which is what an upgrade
-# changes: how a stop is noticed, when the blank row a reply begins as is
-# removed, what a provider is asked.
+# RubyLLM's test helper scripts what the model answers, and everything
+# after that is real: the conversation loop, the tools, the rows, the
+# stream. ChatResponseJobTest replaces chat.complete, so it shows what the
+# job does with RubyLLM's results; these show what RubyLLM does with the
+# job, which is what an upgrade changes: how a stop is noticed, when the
+# blank row a reply begins as is removed, how a tool's call reaches a tool.
 class ChatTurnTest < ActiveJob::TestCase
+  include RubyLLM::TestHelper
   include Turbo::Broadcastable::TestHelper
 
-  # Each String is a chunk of the reply, a callable runs between two
-  # chunks (the person pressing Stop), and an exception is the provider
-  # failing. A provider answers through a protocol, the wire format it
-  # speaks; this one has no wire, so its protocol answers from the script.
-  # It overrides the one method a chat's request ends in; if a RubyLLM
-  # upgrade changes it, this double is what to fix.
-  class ScriptedProtocol < RubyLLM::Protocol
-    def complete(_messages, **, &block)
-      written = +""
-      provider.class.script.each do |step|
-        raise step if step.is_a?(Exception)
-        next step.call unless step.is_a?(String)
-
-        written << step
-        block&.call(RubyLLM::Chunk.new(role: :assistant, content: step))
-      end
-      RubyLLM::Message.new(role: :assistant, content: written, citations: Array(provider.class.citations))
-    end
-  end
-
-  class ScriptedProvider < RubyLLM::Provider
-    class << self
-      attr_accessor :script, :citations
-
-      def configuration_requirements = []
-      def local? = true
-      def assume_models_exist? = true
-    end
-
-    protocol :scripted, ScriptedProtocol
-
-    def api_base = "http://scripted.invalid"
-  end
-  RubyLLM::Provider.register :scripted, ScriptedProvider
-
   setup do
-    # With no model stored, RubyLLM loads its whole catalog into the table
-    # for each test, which takes a second each time.
-    RubyLLM::ActiveRecord::Model.find_or_create_by!(model_id: "scripted-1", provider: "scripted") do |model|
-      model.name = "Scripted"
-    end
-    @chat = Chat.create!(model: "scripted-1", provider: "scripted", assume_model_exists: true)
-    @chat.add_message(role: :user, content: "Which merchants are late?")
+    @chat = Analyst.start
+    @chat.add_message(role: :user, content: "Which merchants take the most money?")
     @asked = @chat.messages.order(:id).last
     @chat.begin_turn!
-    ScriptedProvider.citations = nil
   end
 
   # Runs the turn and returns what the chat's pages were sent. RubyLLM
   # looks for a stop at most once a second; a scripted reply is over
   # sooner, so the turn runs with that interval at zero.
-  def run_turn(*script)
-    ScriptedProvider.script = script
+  def run_turn
     stub_const(RubyLLM::ActiveRecord::ChatMethods, :CANCELLATION_POLL_INTERVAL, 0) do
       capture_turbo_stream_broadcasts(@chat) { ChatResponseJob.perform_now(@chat.id) }
     end
@@ -72,12 +33,9 @@ class ChatTurnTest < ActiveJob::TestCase
     @chat.messages.where(role: "assistant").order(:id)
   end
 
-  def press_stop
-    -> { Chat.find(@chat.id).cancel }
-  end
-
-  test "a reply is stored whole, spaces and paragraph breaks included, and the turn ends" do
-    streams = run_turn("Two", " ", "merchants", "\n\n", "are **late**.")
+  test "a reply is stored whole, paragraph breaks included, and the turn ends" do
+    stub_replies "Two merchants\n\nare **late**."
+    streams = run_turn
     reply = replies.sole
 
     assert_equal "Two merchants\n\nare **late**.", reply.content
@@ -86,11 +44,39 @@ class ChatTurnTest < ActiveJob::TestCase
     assert streams.any? { |stream| stream["action"] == "vreplace" && stream.to_html.include?("<strong>late</strong>") }
   end
 
+  test "a turn with tools runs them, puts the surface up and replies" do
+    stub_replies tool_call(:merchants, limit: 2),
+                 tool_call(:render_surface, surface_id: "top-merchants", title: "Top merchants",
+                                            components: [ { "id" => "root", "component" => "Table", "rows" => { "@path" => "/rows" },
+                                                            "columns" => [ { "key" => "name", "label" => "Merchant" } ] } ],
+                                            data: { "rows" => { "fromTool" => "merchants", "key" => "rows" } }),
+                 "The top two are on the workspace."
+    streams = run_turn
+
+    assert_equal [ "top-merchants" ], @chat.reload.surface_ids
+    assert_equal 2, @chat.surface_session.surface("top-merchants").data["rows"].size, "the rows came from the tool's result"
+    assert_equal "The top two are on the workspace.", replies.last.content
+    assert_equal %w[merchants render_surface], @chat.messages.order(:id).flat_map { |message| message.tool_calls.values.map(&:name) }
+    assert streams.any? { |stream| stream["action"] == "append" && stream["target"] == "surfaces" }
+    assert_not_predicate @chat.reload, :responding?
+  end
+
+  # The reply streams a word at a time with a pause between words, and
+  # Stop is pressed from another thread while it does, as a person would.
   test "Stop keeps what was written, closed where it stopped, and the line is stored on it" do
-    streams = run_turn("Ships **tomorr", press_stop, "ow** from Reno.")
+    words = Array.new(40) { |index| "word#{index}" }.join(" ")
+    stub_replies "**Ships #{words}** from Reno.", interval: 0.03
+    presser = Thread.new do
+      sleep 0.2
+      Chat.find(@chat.id).cancel
+    end
+    streams = run_turn
+    presser.join
     kept = replies.sole
 
-    assert_equal "Ships **tomorr**", kept.content
+    assert kept.content.start_with?("**Ships"), kept.content
+    assert kept.content.end_with?("**"), "the bold phrase the stop cut open is closed: #{kept.content}"
+    assert_not_includes kept.content, "Reno"
     assert_equal "Stopped", kept.note
     assert_not kept.failure
     assert_nil @asked.reload.note
@@ -100,7 +86,9 @@ class ChatTurnTest < ActiveJob::TestCase
   end
 
   test "Stop before any text stores the line on the message that went unanswered" do
-    run_turn(press_stop, "never shown")
+    stub_replies "never shown"
+    Chat.find(@chat.id).cancel
+    run_turn
 
     assert_empty replies
     assert_equal "Stopped before the analyst answered", @asked.reload.note
@@ -108,7 +96,8 @@ class ChatTurnTest < ActiveJob::TestCase
   end
 
   test "a failure is stored as one, on the row the turn had reached, and leaves no blank reply" do
-    streams = run_turn("Half a ", RuntimeError.new("a bug of our own"))
+    stub_replies RuntimeError.new("a bug of our own")
+    streams = run_turn
 
     assert_empty replies.where(content: [ nil, "" ]), "the blank row the reply began as is gone"
     noted = @chat.messages.where.not(note: nil).sole
@@ -119,14 +108,25 @@ class ChatTurnTest < ActiveJob::TestCase
     assert streams.any? { |stream| stream.to_html.include?("The analyst hit an error") }
   end
 
+  test "a provider that fails once is asked again and the reply is stored" do
+    stub_replies RubyLLM::ServerError.new("upstream down"), "Back again."
+    run_turn
+
+    assert_equal "Back again.", replies.sole.content
+    assert_nil @chat.messages.where.not(note: nil).first
+  end
+
+  # A reply's sources are the model's to give, so this one is stored as
+  # RubyLLM stores any message and the row is read from what the page is sent.
   test "a reply that cites its sources stores them and the row marks and lists them" do
     text = "Orders ship within two days."
-    ScriptedProvider.citations = [ { url: "https://example.com/fulfilment", title: "Fulfilment guide",
-                                     cited_text: "Orders ship within two working days of payment.",
-                                     start_index: 0, end_index: text.length } ]
-    streams = run_turn(text)
+    citation = { url: "https://example.com/fulfilment", title: "Fulfilment guide",
+                 cited_text: "Orders ship within two working days of payment.", start_index: 0, end_index: text.length }
+    streams = capture_turbo_stream_broadcasts(@chat) do
+      @chat.add_message(role: :assistant, content: text, citations: [ citation ])
+    end
     reply = replies.sole
-    row = streams.reverse.find { |stream| stream["action"] == "vreplace" && stream["target"] == reply.dom_id_for_row }.to_html
+    row = streams.sole.to_html
 
     assert_equal "https://example.com/fulfilment", reply.citations.sole.url
     assert_includes row, %(data-component="citation")
@@ -135,7 +135,8 @@ class ChatTurnTest < ActiveJob::TestCase
   end
 
   test "a row changed after it settled outranks the render the page holds" do
-    run_turn("Done.")
+    stub_replies "Done."
+    run_turn
     reply = replies.sole
     settled = reply.settled_version
     travel 2.seconds do

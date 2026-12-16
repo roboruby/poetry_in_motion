@@ -56,20 +56,12 @@ group :test do
   gem "selenium-webdriver"
 end
 
-# Poetry comes from its 0.2.0 branch on GitHub: the Composer, the chat
-# block and A2UI 1.0 are there and not released yet. One source, so the
-# lockfile names one revision for the whole family; `bundle update
-# --conservative poetry poetry-core poetry-lucide poetry-ui poetry-charts
-# poetry-agent` moves it to the branch's head. Back to the released gems
-# and their floors once a release carries them.
-git "https://github.com/roboruby/poetry.git", branch: "0.2.0", glob: "{,gems/*/}*.gemspec" do
-  gem "poetry"
-  gem "poetry-core"
-  gem "poetry-lucide"
-  gem "poetry-ui"
-  gem "poetry-charts"
-  gem "poetry-agent"
-end
+# Poetry 0.2.0 carries the Composer, the chat block and A2UI 1.0. The
+# floors let `bundle update --conservative poetry poetry-charts
+# poetry-agent` move the family forward together.
+gem "poetry", ">= 0.2.0"
+gem "poetry-charts", ">= 0.2.0"
+gem "poetry-agent", ">= 0.2.0"
 
 gem "ruby_llm", "2.2.3"
 # The parser poetry_markdown reads the analyst's replies with.

@@ -1,30 +1,3 @@
-GIT
-  remote: https://github.com/roboruby/poetry.git
-  revision: a8cd608c41500cd90395ed55c804044eec1412c6
-  branch: 0.2.0
-  glob: {,gems/*/}*.gemspec
-  specs:
-    poetry (0.1.13)
-      poetry-core (= 0.1.13)
-      poetry-lucide (= 0.1.13)
-      poetry-ui (= 0.1.13)
-    poetry-agent (0.1.13)
-      event_stream_parser (~> 1.0)
-      faraday (~> 2.0)
-      mcp (~> 1.9)
-      poetry-core (= 0.1.13)
-    poetry-charts (0.1.13)
-      poetry-core (= 0.1.13)
-    poetry-core (0.1.13)
-      rails (~> 8.0)
-      tailwind_merge (~> 1.3)
-      view_component (~> 4.0)
-      zeitwerk (~> 2.6)
-    poetry-lucide (0.1.13)
-      poetry-core (= 0.1.13)
-    poetry-ui (0.1.13)
-      poetry-core (= 0.1.13)
-
 GEM
   remote: https://rubygems.org/
   specs:
@@ -247,6 +220,26 @@ GEM
     parser (3.3.12.0)
       ast (~> 2.4.1)
       racc
+    poetry (0.2.0)
+      poetry-core (= 0.2.0)
+      poetry-lucide (= 0.2.0)
+      poetry-ui (= 0.2.0)
+    poetry-agent (0.2.0)
+      event_stream_parser (~> 1.0)
+      faraday (~> 2.0)
+      mcp (~> 1.9)
+      poetry-core (= 0.2.0)
+    poetry-charts (0.2.0)
+      poetry-core (= 0.2.0)
+    poetry-core (0.2.0)
+      rails (~> 8.0)
+      tailwind_merge (~> 1.3)
+      view_component (~> 4.0)
+      zeitwerk (~> 2.6)
+    poetry-lucide (0.2.0)
+      poetry-core (= 0.2.0)
+    poetry-ui (0.2.0)
+      poetry-core (= 0.2.0)
     pp (0.6.4)
       prettyprint
     prettyprint (0.2.1)
@@ -453,12 +446,9 @@ DEPENDENCIES
   herb
   importmap-rails
   minitest-mock (~> 5.27)
-  poetry!
-  poetry-agent!
-  poetry-charts!
-  poetry-core!
-  poetry-lucide!
-  poetry-ui!
+  poetry (>= 0.2.0)
+  poetry-agent (>= 0.2.0)
+  poetry-charts (>= 0.2.0)
   propshaft
   puma (>= 5.0)
   rails (~> 8.1.4)
@@ -569,12 +559,12 @@ CHECKSUMS
   nokogiri (1.19.7-x86_64-linux-musl) sha256=464d1f3dfb0d53cf54c0c6a7e23e8e91cf68ec3cafc2b27dc4a7682f2d9bf546
   parallel (2.2.0) sha256=e1059c5fd7b649558a0aec38a769f06a42942bdb40503d005a59c352fe011cd8
   parser (3.3.12.0) sha256=21a6d7f755d5a24dfbdc6e6b772e4e879a52e7631a88bc5a3a134606052c9828
-  poetry (0.1.13)
-  poetry-agent (0.1.13)
-  poetry-charts (0.1.13)
-  poetry-core (0.1.13)
-  poetry-lucide (0.1.13)
-  poetry-ui (0.1.13)
+  poetry (0.2.0) sha256=2b3fb52275d5ffbf8705bfdb8811e8f00b6d450b30c9fba5f44770e36a41f7a4
+  poetry-agent (0.2.0) sha256=6b1fe40c534cdaa61c429951037903a98148bdb3c6cd0e084e7a3827c88073af
+  poetry-charts (0.2.0) sha256=7ac47e4f9d03cd568c3d5d2d8658c7d1deb50d490e9b83c44247e148d7109c79
+  poetry-core (0.2.0) sha256=50f99a4239b0ad5b623983c1d9bb1c5817eda2712d5e5bdcb4f2ac07d879bbdd
+  poetry-lucide (0.2.0) sha256=1496e3359c7fb7841fa0f8dd85bd850888c08837f5f24b27c1abf89adc41e2b1
+  poetry-ui (0.2.0) sha256=f954e604b231d02c02b4a581d1820eb86443d03686e27a9f0da6c9a4f8676296
   pp (0.6.4) sha256=dfcb0fce700c41456265922884f9fe195d7fbb0674a3578e6c0f69588e82b570
   prettyprint (0.2.1) sha256=d555d57ea6d7cf001d4774b693546a6bd88bec1e778ddffb5c60b68ceec4b7d4
   prism (1.9.0) sha256=7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85

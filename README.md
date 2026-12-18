@@ -34,7 +34,8 @@ environment, and the one key pays for both models the app asks:
 - `POETRY_IN_MOTION_MODEL` is the analyst, any OpenRouter model with tool calling. The default is
   `anthropic/claude-sonnet-5.5`.
 - `POETRY_IN_MOTION_DECISION_MODEL` is the decision model that places a question on a prepared
-  screen before the analyst is asked (see "The fast lane"). The default is `jev-latest`.
+  screen before the analyst is asked (see "The fast lane"). The default is `~typesafe/jev-latest`,
+  TypeSafe's Jev; OpenRouter reports what each decision costs, and the app records it.
   `POETRY_IN_MOTION_FAST_LANE=off` sends every question to the analyst.
 
 Without a key the app runs, shows the workspaces, and tells you in the chat panel that the

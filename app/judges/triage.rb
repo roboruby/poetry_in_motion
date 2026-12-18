@@ -12,10 +12,11 @@
 # `bin/rails triage:eval`, which asks the model every question in
 # test/evals and compares the plans.
 #
-# Jev is TypeSafe's decision model, reached here through OpenRouter with the
-# key the analyst uses (config/initializers/ruby_llm.rb).
+# Jev is TypeSafe's decision model. It is asked through RubyLLM's OpenRouter
+# provider, with the key the analyst uses (config/initializers/ruby_llm.rb):
+# OpenRouter reports what each decision cost, and that provider records it.
 class Triage < RubyLLM::Judge
-  MODEL = ENV.fetch("POETRY_IN_MOTION_DECISION_MODEL", "jev-latest")
+  MODEL = ENV.fetch("POETRY_IN_MOTION_DECISION_MODEL", "~typesafe/jev-latest")
 
   METRICS = {
     "transaction_count" => "How many transactions", "transaction_volume" => "Money moved through transactions, in dollars",
@@ -27,7 +28,7 @@ class Triage < RubyLLM::Judge
     "none" => "The question does not ask for one of these measures"
   }.freeze
 
-  model MODEL, provider: :typesafe, assume_model_exists: true
+  model MODEL, provider: :openrouter, assume_model_exists: true
 
   choice :intent, "A bank operations analyst is asked this in a chat beside a workspace of charts and tables. What does the person want?", {
     "show" => "To see figures it names itself, however it wants them drawn: an overview, a dashboard, a summary, a chart, a ranking, a table, a list, a total",

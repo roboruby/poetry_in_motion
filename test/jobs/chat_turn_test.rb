@@ -111,8 +111,10 @@ class ChatTurnTest < ActiveJob::TestCase
   test "Stop keeps what was written, closed where it stopped, and the line is stored on it" do
     words = Array.new(40) { |index| "word#{index}" }.join(" ")
     stub_replies "**Ships #{words}** from Reno.", interval: 0.03
+    # Pressed once the reply is on the page, however long the turn took to
+    # begin: a fixed wait can end before the first word is written.
     presser = Thread.new do
-      sleep 0.2
+      Timeout.timeout(10) { sleep 0.01 until capture_turbo_stream_broadcasts(@chat).any? { |stream| stream.to_html.include?("Ships") } }
       Chat.find(@chat.id).cancel
     end
     streams = run_turn

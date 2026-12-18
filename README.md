@@ -105,7 +105,9 @@ ask for one of a few screens, so those are decided, not written:
 1. `Triage` (`app/judges/triage.rb`) is a `RubyLLM::Judge` on a decision model. In one request of
    about a fifth of a second it answers typed questions about the message: what the person wants,
    which screen, over which measure, split and year, whether the rows are held to a filter, and
-   how it should be laid out (which chart, a table or not, totals or not, how many rows).
+   how it should be laid out (which chart, a table or not, totals or not, how many rows). The
+   connection to the provider is kept open between questions (`KeptOpenAdapter` in
+   `config/initializers/ruby_llm.rb`), so no request waits for a new one to be opened.
 2. `Workspace::Plan` reads the answers and gives a plan only when the model was sure. A question
    that is not for a prepared screen ("why did volume dip in February?", "top merchants in
    London", "make it a pie") gets none.

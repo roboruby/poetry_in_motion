@@ -64,6 +64,9 @@ gem "poetry-charts", ">= 0.2.0"
 gem "poetry-agent", ">= 0.2.0"
 
 gem "ruby_llm", "2.2.3"
+# Keeps the connection to the model provider open between requests
+# (config/initializers/ruby_llm.rb).
+gem "faraday-net_http_persistent", require: "faraday/net_http_persistent"
 # The parser poetry_markdown reads the analyst's replies with.
 gem "commonmarker", "~> 2.10"
 

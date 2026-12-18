@@ -153,6 +153,13 @@ size was the cause. One turn runs at a time: `Chat#claim_turn` takes it in a sin
 bound inputs are written into the surface's data model (and the event log), the event becomes a
 user turn prefixed `[ui action]`, and the analyst answers by updating the workspace.
 
+**A Content Security Policy** (`config/initializers/content_security_policy.rb`) keeps the page on
+its own origin, since the page draws what a model wrote. A script runs only with the page's nonce
+and nothing is loaded from or sent to another host, so a reply or a surface that carried a script
+or a remote image is refused by the browser. Inline styles stay allowed: Poetry writes a value that
+belongs to one instance as a style attribute, and a chart streamed from the job carries a `<style>`
+block with no request to take a nonce from.
+
 **The dock** (`workspace_controller.js`) has three states: `hero` while the canvas is empty,
 `docked` bottom-right once a surface exists, `minimized` as a pill with an unread count. The
 canvas and the dock are one page; nothing is client-rendered beyond Stimulus.

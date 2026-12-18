@@ -40,8 +40,9 @@ environment, and the one key pays for both models the app asks:
 Without a key the app runs, shows the workspaces, and tells you in the chat panel that the
 analyst cannot answer.
 
-Poetry comes from its `0.2.0` branch on GitHub (the `git` block in the `Gemfile`); `bundle update
---conservative` with the six gem names moves it to the branch's head.
+Poetry comes from RubyGems, 0.2.0 or newer (`poetry`, `poetry-charts` and `poetry-agent` in the
+`Gemfile`); `bundle update --conservative poetry poetry-charts poetry-agent` moves the family
+forward together.
 
 ## Using it
 

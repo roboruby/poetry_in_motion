@@ -54,6 +54,27 @@ class Workspace::CatalogTest < ActiveSupport::TestCase
                  "every chart is drawn in one frame, the donut too, so charts side by side stand level"
   end
 
+  test "bars whose names cannot fit under them lie down; short names stand" do
+    names = [ "Wisozk, Stuart and Sons", "English and Daughters", "Hilpert-Ondricka", "Kuphal Group", "Ward Ltd",
+              "Collins, Norris and Nelson", "Ortiz Group", "Hayes, Bailey and Romero", "Rau and Sons", "Bode LLC" ]
+    chart = lambda do |rows|
+      { "id" => "root", "component" => "Chart", "kind" => "bar", "x" => "name",
+        "series" => [ { "key" => "volume", "label" => "Volume" } ], "data" => rows }
+    end
+
+    # Ten bars share 640 units, 64 each: a name of 26 characters needs about 166.
+    html, warnings = render([ chart.call(names.each_with_index.map { |name, i| { "name" => name, "volume" => i + 1 } }) ])
+    assert_empty warnings
+    assert_includes html, 'data-slot="chart-y-axis"'
+    assert_not_includes html, 'data-slot="chart-x-axis"'
+    assert_includes html, "Wisozk, Stuart and Sons"
+
+    # Ten names of ten characters need 64 each: they fit, and the bars stand.
+    html, = render([ chart.call(Array.new(10) { |i| { "name" => "2024-01-#{i + 10}", "volume" => i } }) ])
+    assert_includes html, 'data-slot="chart-x-axis"'
+    assert_not_includes html, 'data-slot="chart-y-axis"'
+  end
+
   test "chart without series warns instead of raising" do
     _html, warnings = render([ { "id" => "root", "component" => "Chart", "kind" => "bar", "data" => [ { "x" => 1 } ] } ])
     assert_match(/x and series/, warnings.first)

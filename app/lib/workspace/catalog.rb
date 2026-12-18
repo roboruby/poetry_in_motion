@@ -20,6 +20,8 @@ module Workspace
     CHART_KINDS = %w[bar line area pie donut].freeze
     # The width of a chart's own coordinates; with the default height, the frame every chart is drawn in.
     PLOT_WIDTH = 640
+    # How wide Poetry's charts reckon a 12px label character, in those coordinates.
+    LABEL_CHAR_WIDTH = 6.4
     BADGE_VARIANTS = %w[default secondary destructive outline success warning info].freeze
     STAT_TRENDS = %w[up down flat].freeze
     STAT_SENTIMENTS = %w[positive negative neutral].freeze
@@ -181,7 +183,7 @@ module Workspace
       when "area" then [ Poetry::Charts::AreaChart::Component, :with_area ]
       else [ Poetry::Charts::BarChart::Component, :with_bar ]
       end
-      horizontal = kind == "bar" && component["horizontal"] == true
+      horizontal = kind == "bar" && (component["horizontal"] == true || !labels_fit_under_bars?(data, x))
       attributes = { data: data, config: config, id: chart_id, height: height }
       attributes[:orientation] = :horizontal if horizontal
       attributes[:label] = component["label"].to_s if component["label"].present?
@@ -203,6 +205,14 @@ module Workspace
         chart.with_legend if series.size > 1
         nil
       end
+    end
+
+    # Under vertical bars each label has the plot's width shared by the bars, and
+    # Poetry 0.2.0 writes it whole, so ten merchant names ran into each other.
+    # Lying down, the bars give their names a strip that grows and cuts.
+    def labels_fit_under_bars?(data, x)
+      longest = data.map { |point| point[x.to_sym].length }.max
+      longest * LABEL_CHAR_WIDTH <= PLOT_WIDTH.fdiv(data.size)
     end
 
     def render_pie(component, rows, renderer, chart_id:, height:, donut:)

@@ -5,8 +5,11 @@
 class Analyst < RubyLLM::Agent
   MODEL = ENV.fetch("POETRY_IN_MOTION_MODEL", "anthropic/claude-sonnet-5.5")
   PROVIDER = "openrouter".freeze
-  # A surface with table rows and chart data is a long tool call.
-  MAX_OUTPUT_TOKENS = 16_000
+  # A surface with table rows and chart data is a long tool call, and the
+  # model's thinking is counted against the same limit: with 16,000 tokens,
+  # a screen worked out row by row spent 15,000 of them thinking and its
+  # call was cut off before the JSON closed.
+  MAX_OUTPUT_TOKENS = 32_000
   DATA_TOOLS = [ BankOverviewTool, SearchCustomersTool, CustomerProfileTool, TransactionsTool,
                  AggregateTool, LoansTool, MerchantsTool, BranchesTool ].freeze
   UI_TOOLS = [ RenderSurfaceTool, UpdateSurfaceTool, RemoveSurfaceTool ].freeze
@@ -30,6 +33,10 @@ class Analyst < RubyLLM::Agent
 
   headers "HTTP-Referer" => "https://poetryui.com", "X-Title" => "Poetry in Motion"
   max_output_tokens MAX_OUTPUT_TOKENS
+  # The analyst fetches figures and lays them out, which takes little
+  # thought: what it does not spend thinking is left for the screen, and
+  # the answer comes sooner.
+  thinking effort: :low
   # Every round of a turn sends the conversation so far again; cached, the
   # rounds before are read at a tenth of the price and the model starts
   # sooner.

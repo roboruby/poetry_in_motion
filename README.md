@@ -147,7 +147,9 @@ and redrawn as each step lands. Stop sets a flag RubyLLM checks between chunks: 
 so far is kept, its Markdown closed. When the provider fails mid-stream or a tool call's JSON is
 cut off before it closes (RubyLLM raises a `ToolCallParseError` that carries the finish reason),
 the job retries the turn twice, telling the model to send a smaller surface when its own output
-size was the cause. One turn runs at a time: `Chat#claim_turn` takes it in a single statement.
+size was the cause. The model's thinking counts against the same output limit, so the analyst
+has 32,000 tokens and is asked to think lightly (`app/agents/analyst.rb`): with 16,000 and the
+thinking left to the model, a screen worked out row by row was cut off. One turn runs at a time: `Chat#claim_turn` takes it in a single statement.
 
 **Two-way surfaces.** A `Button` with an agent event posts to `SurfaceActionsController`: the
 bound inputs are written into the surface's data model (and the event log), the event becomes a

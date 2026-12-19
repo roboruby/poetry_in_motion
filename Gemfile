@@ -68,7 +68,7 @@ gem "ruby_llm", "2.2.3"
 # (config/initializers/ruby_llm.rb).
 gem "faraday-net_http_persistent", require: "faraday/net_http_persistent"
 # The parser poetry_markdown reads the analyst's replies with.
-gem "commonmarker", "~> 2.10"
+gem "commonmarker", "~> 3.0"
 
 gem "dotenv-rails", "~> 3.2", groups: [ :development, :test ]
 
